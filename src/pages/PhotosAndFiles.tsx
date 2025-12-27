@@ -3,17 +3,31 @@
 import React from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Image, Video, FileText, Search } from "lucide-react";
+import { Image, Video, FileText, Search, PlusCircle } from "lucide-react";
 import { useChild } from "@/context/ChildContext"; // Import useChild hook
+import { Link } from "react-router-dom";
 
 const PhotosAndFiles = () => {
-  const { children, selectedChildId } = useChild();
+  const { children, selectedChildId, loadingChildren } = useChild();
   const selectedChild = children.find(child => child.id === selectedChildId);
+
+  if (loadingChildren) {
+    return (
+      <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
+        Loading child data...
+      </div>
+    );
+  }
 
   if (!selectedChild) {
     return (
       <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
-        Please select a child from the dashboard or add a new child to view photos and files.
+        <p className="mb-4">Please select a child from the dropdown above or add a new child to view photos and files.</p>
+        <Link to="/children">
+          <Button>
+            <PlusCircle className="mr-2 h-4 w-4" /> Add New Child
+          </Button>
+        </Link>
       </div>
     );
   }
