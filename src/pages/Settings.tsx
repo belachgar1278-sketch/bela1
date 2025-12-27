@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { User, Bell, Lock, Languages, PlusCircle } from "lucide-react";
+import { Link } from "react-router-dom"; // Import Link
 
 const Settings = () => {
   return (
@@ -18,7 +19,7 @@ const Settings = () => {
           <CardDescription>
             Manage your profile information and security.
           </CardDescription>
-        </CardHeader>
+        </CardDescription>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <Label htmlFor="parent-name">Parent Name</Label>
@@ -95,9 +96,11 @@ const Settings = () => {
             <Label>Child 2: Ahmed</Label>
             <Button variant="outline" size="sm">Manage</Button>
           </div>
-          <Button className="w-full">
-            <PlusCircle className="mr-2 h-4 w-4" /> Add New Child Profile
-          </Button>
+          <Link to="/children"> {/* Link to the new ChildManagement page */}
+            <Button className="w-full">
+              <PlusCircle className="mr-2 h-4 w-4" /> Add New Child Profile
+            </Button>
+          </Link>
         </CardContent>
       </Card>
 

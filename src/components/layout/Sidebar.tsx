@@ -3,11 +3,11 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { Home, MapPin, MessageSquare, Image, Smartphone, ShieldAlert, Settings } from "lucide-react";
+import { Home, MapPin, MessageSquare, Image, Smartphone, ShieldAlert, Settings, Users } from "lucide-react"; // Added Users icon
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/theme-toggle"; // Import ThemeToggle
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const navItems = [
   { name: "Dashboard", icon: Home, path: "/" },
@@ -16,6 +16,7 @@ const navItems = [
   { name: "Photos & Files", icon: Image, path: "/files" },
   { name: "App & Screen Time", icon: Smartphone, path: "/screen-time" },
   { name: "Safety & Alerts", icon: ShieldAlert, path: "/safety" },
+  { name: "Child Management", icon: Users, path: "/children" }, // New nav item
   { name: "Settings", icon: Settings, path: "/settings" },
 ];
 
@@ -54,7 +55,7 @@ const Sidebar = () => {
         <SheetContent side="left" className="flex flex-col bg-sidebar-background text-sidebar-foreground">
           <div className="flex items-center justify-between p-4 border-b border-sidebar-border">
             <h2 className="text-xl font-semibold">Parental Control</h2>
-            <ThemeToggle /> {/* Theme toggle in mobile sidebar */}
+            <ThemeToggle />
           </div>
           {renderNavLinks()}
         </SheetContent>
@@ -66,7 +67,7 @@ const Sidebar = () => {
     <div className="hidden md:flex flex-col h-full border-r bg-sidebar-background text-sidebar-foreground min-w-[240px]">
       <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6 justify-between">
         <h2 className="text-xl font-semibold">Parental Control</h2>
-        <ThemeToggle /> {/* Theme toggle in desktop sidebar */}
+        <ThemeToggle />
       </div>
       <div className="flex-1 overflow-auto py-2">
         {renderNavLinks()}

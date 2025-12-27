@@ -121,9 +121,11 @@ const Index = () => {
           <CardDescription>Add or manage profiles for your children.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Button className="w-full">
-            <PlusCircle className="mr-2 h-4 w-4" /> Add New Child
-          </Button>
+          <Link to="/children"> {/* Link to the new ChildManagement page */}
+            <Button className="w-full">
+              <PlusCircle className="mr-2 h-4 w-4" /> Add New Child
+            </Button>
+          </Link>
         </CardContent>
       </Card>
     </div>
