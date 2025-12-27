@@ -14,7 +14,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const Settings = () => {
   const { children } = useChild();
-  const { user, profile, updateProfile, updateAvatar, loading: authLoading } = useAuth();
+  const { user, profile, updateProfile, updateAvatar, loading: authLoading, signOut } = useAuth(); // Added signOut
   const [firstName, setFirstName] = useState(profile?.first_name || "");
   const [lastName, setLastName] = useState(profile?.last_name || "");
   const [isEditingName, setIsEditingName] = useState(false);
@@ -52,6 +52,10 @@ const Settings = () => {
     }
   };
 
+  const handleResetAccount = async () => {
+    await signOut();
+  };
+
   return (
     <div className="container mx-auto p-4">
       <h1 className="text-3xl font-bold mb-6">Settings</h1>
@@ -60,7 +64,7 @@ const Settings = () => {
         <CardHeader>
           <CardTitle className="flex items-center"><User className="mr-2 h-5 w-5" /> Account Settings</CardTitle>
           <CardDescription>
-            Manage your profile information and security.
+            Manage your profile information.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -98,11 +102,9 @@ const Settings = () => {
             <Label htmlFor="parent-email">Email Address</Label>
             <span id="parent-email" className="text-muted-foreground">{user?.email || "N/A"}</span>
           </div>
-          <Link to="/change-password" className="w-full">
-            <Button variant="outline" className="w-full">
-              <Lock className="mr-2 h-4 w-4" /> Change Password
-            </Button>
-          </Link>
+          <Button variant="destructive" className="w-full" onClick={handleResetAccount}>
+            Reset Parent Account
+          </Button>
         </CardContent>
       </Card>
 

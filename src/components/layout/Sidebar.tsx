@@ -10,8 +10,8 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import ChildSelector from "@/components/ChildSelector";
 import { useChild } from "@/context/ChildContext";
-import { useAuth } from "@/context/AuthContext"; // Import useAuth hook
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"; // Import Avatar components
+import { useAuth } from "@/context/AuthContext";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const navItems = [
   { name: "Dashboard", icon: Home, path: "/" },
@@ -27,7 +27,7 @@ const navItems = [
 const Sidebar = () => {
   const isMobile = useIsMobile();
   const { children, selectedChildId, selectChild } = useChild();
-  const { signOut, user, profile } = useAuth(); // Get signOut function and user/profile from AuthContext
+  const { signOut, user, profile } = useAuth();
 
   const handleLogout = async () => {
     await signOut();
@@ -56,7 +56,7 @@ const Sidebar = () => {
         onClick={handleLogout}
       >
         <LogOut className="h-5 w-5" />
-        Logout
+        Reset Parent Account
       </Button>
     </nav>
   );

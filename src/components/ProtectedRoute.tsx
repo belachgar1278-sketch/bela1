@@ -15,7 +15,8 @@ const ProtectedRoute: React.FC = () => {
     );
   }
 
-  return user ? <Outlet /> : <Navigate to="/login" replace />;
+  // If no user and not loading, redirect to the setup page
+  return user ? <Outlet /> : <Navigate to="/setup" replace />;
 };
 
 export default ProtectedRoute;
