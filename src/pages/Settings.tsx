@@ -97,7 +97,9 @@ const Settings = () => {
             children.map((child) => (
               <div key={child.id} className="flex items-center justify-between">
                 <Label>{child.name} ({child.age} years old)</Label>
-                <Button variant="outline" size="sm">Manage</Button>
+                <Link to="/children"> {/* Wrap button with Link */}
+                  <Button variant="outline" size="sm">Manage</Button>
+                </Link>
               </div>
             ))
           )}
