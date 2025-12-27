@@ -24,6 +24,16 @@ const Setup = () => {
   const handleSetup = async () => {
     setLoading(true);
     const toastId = toast.loading("Initializing your dashboard...", { id: "setup-toast" });
+
+    // **NEW: Check if user already exists before proceeding with setup**
+    if (user) {
+      console.log("Setup: User already exists, redirecting to / instead of creating new account.");
+      toast.info("You are already logged in.", { id: toastId });
+      navigate("/");
+      setLoading(false);
+      return;
+    }
+
     try {
       console.log("Setup: Invoking create-parent-account Edge Function...");
       const { data, error: invokeError } = await supabase.functions.invoke('create-parent-account', {
