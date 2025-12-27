@@ -5,12 +5,12 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { User, Bell, Lock, Languages, PlusCircle, Edit, Upload } from "lucide-react"; // Import Edit and Upload icons
+import { User, Bell, Lock, Languages, PlusCircle, Edit, Upload } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useChild } from "@/context/ChildContext";
 import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"; // Import Avatar components
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const Settings = () => {
   const { children } = useChild();
@@ -98,9 +98,11 @@ const Settings = () => {
             <Label htmlFor="parent-email">Email Address</Label>
             <span id="parent-email" className="text-muted-foreground">{user?.email || "N/A"}</span>
           </div>
-          <Button variant="outline" className="w-full">
-            <Lock className="mr-2 h-4 w-4" /> Change Password
-          </Button>
+          <Link to="/change-password" className="w-full">
+            <Button variant="outline" className="w-full">
+              <Lock className="mr-2 h-4 w-4" /> Change Password
+            </Button>
+          </Link>
         </CardContent>
       </Card>
 

@@ -20,7 +20,8 @@ interface AuthContextType {
   signUp: (email: string, password: string, firstName?: string, lastName?: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (firstName: string, lastName: string) => Promise<void>;
-  updateAvatar: (file: File) => Promise<void>; // Added updateAvatar function
+  updateAvatar: (file: File) => Promise<void>;
+  updatePassword: (newPassword: string) => Promise<boolean>; // Added updatePassword function
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -168,7 +169,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (uploadError) {
       toast.error("Failed to upload avatar: " + uploadError.message);
       setLoading(false);
-      return;
+      return false; // Indicate failure
     }
 
     const { data: publicUrlData } = supabase.storage
@@ -178,7 +179,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!publicUrlData || !publicUrlData.publicUrl) {
       toast.error("Failed to get public URL for avatar.");
       setLoading(false);
-      return;
+      return false; // Indicate failure
     }
 
     const { error: updateProfileError } = await supabase
@@ -189,14 +190,36 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setLoading(false);
     if (updateProfileError) {
       toast.error("Failed to update profile with new avatar URL: " + updateProfileError.message);
+      return false; // Indicate failure
     } else {
       await fetchProfile(user.id); // Re-fetch profile to update context
       toast.success("Avatar updated successfully!");
+      return true; // Indicate success
+    }
+  };
+
+  const updatePassword = async (newPassword: string): Promise<boolean> => {
+    if (!user) {
+      toast.error("You must be logged in to change your password.");
+      return false;
+    }
+    setLoading(true);
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setLoading(false);
+    if (error) {
+      toast.error("Failed to update password: " + error.message);
+      return false;
+    } else {
+      // Supabase automatically signs out the user after password change for security.
+      // We should handle this by redirecting to login.
+      toast.info("Password updated. Please log in with your new password.");
+      await signOut(); // Explicitly sign out to ensure clean state
+      return true;
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, signIn, signUp, signOut, updateProfile, updateAvatar }}>
+    <AuthContext.Provider value={{ user, profile, loading, signIn, signUp, signOut, updateProfile, updateAvatar, updatePassword }}>
       {children}
     </AuthContext.Provider>
   );
