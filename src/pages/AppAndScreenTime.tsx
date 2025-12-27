@@ -5,7 +5,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Clock, Block, ListChecks } from "lucide-react";
+import { Clock, Ban, ListChecks } from "lucide-react"; // Changed Block to Ban
 
 const AppAndScreenTime = () => {
   return (
@@ -67,7 +67,7 @@ const AppAndScreenTime = () => {
             </div>
           </div>
           <Button className="w-full mt-4">
-            <Block className="mr-2 h-4 w-4" /> Manage App Limits
+            <Ban className="mr-2 h-4 w-4" /> Manage App Limits
           </Button>
         </CardContent>
       </Card>
