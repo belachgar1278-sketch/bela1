@@ -4,8 +4,8 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } => "sonner";
-import { useNavigate } "react-router-dom";
+import { toast } from "sonner"; // Corrected import syntax
+import { useNavigate } from "react-router-dom"; // Corrected import syntax
 // Removed: import { v4 as uuidv4 } from 'uuid'; // No longer needed here
 
 const Setup = () => {
