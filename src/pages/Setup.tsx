@@ -13,44 +13,49 @@ const Setup = () => {
 
   const handleSetup = async () => {
     setLoading(true);
+    toast.loading("Initializing your dashboard...", { id: "setup-toast" });
     try {
-      // Call the new Edge Function to create the parent account
+      console.log("Setup: Invoking create-parent-account Edge Function...");
       const { data, error: invokeError } = await supabase.functions.invoke('create-parent-account', {
         method: 'POST',
         // No body needed for this function, it generates credentials internally
       });
 
       if (invokeError) {
-        console.error("Edge Function invocation error:", invokeError);
+        console.error("Setup: Edge Function invocation error:", invokeError);
+        toast.error(`Failed to invoke setup function: ${invokeError.message}`, { id: "setup-toast" });
         throw new Error(`Failed to invoke setup function: ${invokeError.message}`);
       }
 
       if (!data || !data.access_token || !data.refresh_token || !data.user_id) {
-        console.error("Invalid response from create-parent-account function:", data);
+        console.error("Setup: Invalid response from create-parent-account function:", data);
+        toast.error("Invalid response from setup function. Please try again.", { id: "setup-toast" });
         throw new Error("Invalid response from create-parent-account function. Missing tokens or user ID.");
       }
 
-      // Set the session on the client side using the tokens from the Edge Function
+      console.log("Setup: Edge Function returned data. Setting session...");
       const { error: setSessionError } = await supabase.auth.setSession({
         access_token: data.access_token,
         refresh_token: data.refresh_token,
       });
 
       if (setSessionError) {
-        console.error("Supabase setSession error:", setSessionError);
+        console.error("Setup: Supabase setSession error:", setSessionError);
+        toast.error(`Failed to set user session: ${setSessionError.message}`, { id: "setup-toast" });
         throw setSessionError;
       }
 
-      // Store the user ID locally for persistence
+      console.log("Setup: Session set successfully. Storing user ID and navigating.");
       localStorage.setItem("dyad_parent_user_id", data.user_id);
-      toast.success("Dashboard setup complete! Welcome.");
+      toast.success("Dashboard setup complete! Welcome.", { id: "setup-toast" });
       navigate("/");
 
     } catch (error: any) {
-      console.error("Setup error:", error);
-      toast.error("Failed to set up dashboard: " + error.message);
+      console.error("Setup: Overall setup error:", error);
+      toast.error("Failed to set up dashboard: " + (error.message || "Unknown error."), { id: "setup-toast" });
     } finally {
       setLoading(false);
+      toast.dismiss("setup-toast"); // Ensure loading toast is dismissed
     }
   };
 

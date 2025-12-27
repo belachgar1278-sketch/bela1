@@ -30,6 +30,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const navigate = useNavigate();
 
   const fetchProfile = async (userId: string) => {
+    console.log("AuthContext: Attempting to fetch profile for user:", userId);
     const { data, error } = await supabase
       .from("profiles")
       .select("first_name, last_name, avatar_url")
@@ -37,26 +38,32 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       .single();
 
     if (error && error.code !== 'PGRST116') {
-      console.error("Error fetching profile:", error);
+      console.error("AuthContext: Error fetching profile:", error);
       toast.error("Failed to load user profile.");
       setProfile(null);
     } else if (data) {
+      console.log("AuthContext: Profile fetched successfully:", data);
       setProfile(data);
     } else {
+      console.log("AuthContext: No profile found for user (PGRST116 or null data).");
       setProfile(null);
     }
   };
 
   useEffect(() => {
+    console.log("AuthContext: useEffect for auth state change listener initialized.");
     const { data: authListener } = supabase.auth.onAuthStateChange(
       async (event, session) => {
+        console.log("AuthContext: Auth state change event:", event, "Session:", session);
         setUser(session?.user || null);
         setLoading(false);
 
         if (session?.user) {
+          console.log("AuthContext: User SIGNED_IN or INITIAL_SESSION with user. Fetching profile...");
           await fetchProfile(session.user.id);
           // No automatic redirect to "/" on SIGNED_IN here, as Setup page handles initial redirect
         } else if (event === "SIGNED_OUT") {
+          console.log("AuthContext: User SIGNED_OUT. Clearing profile and redirecting to setup.");
           setProfile(null);
           localStorage.removeItem("dyad_parent_user_id"); // Clear local storage on sign out
           navigate("/setup"); // Redirect to setup if signed out
@@ -64,12 +71,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
     );
 
+    console.log("AuthContext: Checking initial session...");
     supabase.auth.getSession().then(async ({ data: { session } }) => {
+      console.log("AuthContext: Initial session check result:", session);
       setUser(session?.user || null);
       setLoading(false);
       if (session?.user) {
+        console.log("AuthContext: Initial session found. Fetching profile...");
         await fetchProfile(session.user.id);
       } else {
+        console.log("AuthContext: No initial session found. Redirecting to setup if not already there.");
         // If no session and not on the setup page, redirect to setup
         if (window.location.pathname !== "/setup") {
           navigate("/setup");
@@ -78,6 +89,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     });
 
     return () => {
+      console.log("AuthContext: Auth state change listener unsubscribed.");
       authListener.subscription.unsubscribe();
     };
   }, [navigate]);
