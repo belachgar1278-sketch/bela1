@@ -3,13 +3,14 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { Home, MapPin, MessageSquare, Image, Smartphone, ShieldAlert, Settings, Users } from "lucide-react";
+import { Home, MapPin, MessageSquare, Image, Smartphone, ShieldAlert, Settings, Users, LogOut } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
-import ChildSelector from "@/components/ChildSelector"; // Import ChildSelector
-import { useChild } from "@/context/ChildContext"; // Import useChild hook
+import ChildSelector from "@/components/ChildSelector";
+import { useChild } from "@/context/ChildContext";
+import { useAuth } from "@/context/AuthContext"; // Import useAuth hook
 
 const navItems = [
   { name: "Dashboard", icon: Home, path: "/" },
@@ -24,7 +25,12 @@ const navItems = [
 
 const Sidebar = () => {
   const isMobile = useIsMobile();
-  const { children, selectedChildId, selectChild } = useChild(); // Use child context
+  const { children, selectedChildId, selectChild } = useChild();
+  const { signOut } = useAuth(); // Get signOut function from AuthContext
+
+  const handleLogout = async () => {
+    await signOut();
+  };
 
   const renderNavLinks = () => (
     <nav className="flex flex-col space-y-2 p-4">
@@ -43,6 +49,14 @@ const Sidebar = () => {
           {item.name}
         </NavLink>
       ))}
+      <Button
+        variant="ghost"
+        className="flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground transition-all hover:text-sidebar-primary justify-start"
+        onClick={handleLogout}
+      >
+        <LogOut className="h-5 w-5" />
+        Logout
+      </Button>
     </nav>
   );
 
