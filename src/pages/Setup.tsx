@@ -4,9 +4,8 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner"; // Corrected import syntax
-import { useNavigate } from "react-router-dom"; // Corrected import syntax
-// Removed: import { v4 as uuidv4 } from 'uuid'; // No longer needed here
+import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
 
 const Setup = () => {
   const [loading, setLoading] = useState(false);
@@ -16,17 +15,19 @@ const Setup = () => {
     setLoading(true);
     try {
       // Call the new Edge Function to create the parent account
-      const { data, error } = await supabase.functions.invoke('create-parent-account', {
+      const { data, error: invokeError } = await supabase.functions.invoke('create-parent-account', {
         method: 'POST',
         // No body needed for this function, it generates credentials internally
       });
 
-      if (error) {
-        throw new Error(error.message);
+      if (invokeError) {
+        console.error("Edge Function invocation error:", invokeError);
+        throw new Error(`Failed to invoke setup function: ${invokeError.message}`);
       }
 
       if (!data || !data.access_token || !data.refresh_token || !data.user_id) {
-        throw new Error("Invalid response from create-parent-account function.");
+        console.error("Invalid response from create-parent-account function:", data);
+        throw new Error("Invalid response from create-parent-account function. Missing tokens or user ID.");
       }
 
       // Set the session on the client side using the tokens from the Edge Function
@@ -36,6 +37,7 @@ const Setup = () => {
       });
 
       if (setSessionError) {
+        console.error("Supabase setSession error:", setSessionError);
         throw setSessionError;
       }
 
