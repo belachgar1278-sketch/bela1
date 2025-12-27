@@ -57,6 +57,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         console.log("AuthContext: Auth state change event:", event, "Session:", session);
         setUser(session?.user || null);
         setLoading(false);
+        console.log("AuthContext: authLoading set to false after onAuthStateChange. User:", session?.user?.id); // Added log
 
         if (session?.user) {
           console.log("AuthContext: User SIGNED_IN or INITIAL_SESSION with user. Fetching profile...");
@@ -80,6 +81,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       console.log("AuthContext: Initial session check result:", session);
       setUser(session?.user || null);
       setLoading(false);
+      console.log("AuthContext: authLoading set to false after getSession. User:", session?.user?.id); // Added log
       if (session?.user) {
         console.log("AuthContext: Initial session found. Fetching profile...");
         await fetchProfile(session.user.id);
