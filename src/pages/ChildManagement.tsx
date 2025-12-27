@@ -5,10 +5,11 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PlusCircle, User, Trash2, Edit, RefreshCw } from "lucide-react"; // Import RefreshCw icon
+import { PlusCircle, User, Trash2, Edit, RefreshCw, Copy } from "lucide-react"; // Import Copy icon
 import { useChild } from "@/context/ChildContext";
 import EditChildDialog from "@/components/EditChildDialog";
 import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
+import { toast } from "sonner"; // Import toast for notifications
 
 interface Child {
   id: string;
@@ -33,8 +34,7 @@ const ChildManagement = () => {
       setNewChildName("");
       setNewChildAge("");
     } else {
-      // For now, the context handles the success toast.
-      // We could add a local error toast here for invalid input if needed.
+      toast.error("Please enter a valid name and age for the child.");
     }
   };
 
@@ -62,6 +62,11 @@ const ChildManagement = () => {
 
   const handleRegeneratePin = (childId: string) => {
     regenerateChildPin(childId);
+  };
+
+  const handleCopyPin = (pin: string, childName: string) => {
+    navigator.clipboard.writeText(pin);
+    toast.success(`PIN for ${childName} copied to clipboard!`);
   };
 
   if (loadingChildren) {
@@ -132,7 +137,12 @@ const ChildManagement = () => {
                 <div key={child.id} className="flex items-center justify-between p-3 border rounded-md">
                   <div>
                     <p className="font-medium">{child.name} ({child.age} years old)</p>
-                    <p className="text-sm text-muted-foreground">PIN: <span className="font-semibold text-primary">{child.pin_code}</span></p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm text-muted-foreground">PIN: <span className="font-semibold text-primary">{child.pin_code}</span></p>
+                      <Button variant="ghost" size="icon" onClick={() => handleCopyPin(child.pin_code, child.name)} title="Copy PIN">
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
                   <div className="flex gap-2">
                     <Button variant="outline" size="icon" onClick={() => handleRegeneratePin(child.id)} title="Regenerate PIN">
