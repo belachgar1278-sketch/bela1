@@ -2,12 +2,12 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./globals.css";
 import { ThemeProvider } from "./components/theme-provider.tsx";
-import { ChildProvider } from "./context/ChildContext.tsx"; // Import ChildProvider
+// Removed: import { ChildProvider } from "./context/ChildContext.tsx";
 
 createRoot(document.getElementById("root")!).render(
   <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
-    <ChildProvider> {/* Wrap App with ChildProvider */}
+    {/* Removed: <ChildProvider> */}
       <App />
-    </ChildProvider>
+    {/* Removed: </ChildProvider> */}
   </ThemeProvider>,
 );

@@ -13,10 +13,11 @@ import SafetyAndAlerts from "./pages/SafetyAndAlerts";
 import Settings from "./pages/Settings";
 import ChildManagement from "./pages/ChildManagement";
 import NotFound from "./pages/NotFound";
-import Login from "./pages/Login"; // Import Login page
-import Register from "./pages/Register"; // Import Register page
-import { AuthProvider } from "./context/AuthContext"; // Import AuthProvider
-import ProtectedRoute from "./components/ProtectedRoute"; // Import ProtectedRoute
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import { AuthProvider } from "./context/AuthContext";
+import ProtectedRoute from "./components/ProtectedRoute";
+import { ChildProvider } from "./context/ChildContext"; // Import ChildProvider here
 
 const queryClient = new QueryClient();
 
@@ -26,13 +27,17 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <AuthProvider> {/* Wrap the entire app with AuthProvider */}
+        <AuthProvider>
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             
-            <Route element={<ProtectedRoute />}> {/* Protect all main app routes */}
-              <Route path="/" element={<Layout />}>
+            <Route element={<ProtectedRoute />}>
+              <Route path="/" element={
+                <ChildProvider> {/* Wrap Layout with ChildProvider */}
+                  <Layout />
+                </ChildProvider>
+              }>
                 <Route index element={<Index />} />
                 <Route path="location" element={<LocationTracking />} />
                 <Route path="communication" element={<CommunicationOverview />} />
@@ -42,8 +47,8 @@ const App = () => (
                 <Route path="settings" element={<Settings />} />
                 <Route path="children" element={<ChildManagement />} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                <Route path="*" element={<NotFound />} />
               </Route>
+              <Route path="*" element={<NotFound />} /> {/* This route should also be inside ProtectedRoute */}
             </Route>
           </Routes>
         </AuthProvider>
