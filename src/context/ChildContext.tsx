@@ -44,7 +44,9 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
   const [loadingChildren, setLoadingChildren] = useState(true);
 
   const fetchChildren = useCallback(async () => {
+    console.log("ChildContext: fetchChildren called. User:", user?.id, "Auth Loading:", authLoading);
     if (!user) {
+      console.log("ChildContext: No user found, clearing children and setting loadingChildren to false.");
       setChildren([]);
       setSelectedChildId(undefined); // Clear selection if no user
       setLoadingChildren(false);
@@ -59,11 +61,12 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       .order("created_at", { ascending: true });
 
     if (error) {
-      console.error("Error fetching children:", error);
+      console.error("ChildContext: Error fetching children:", error);
       toast.error("Failed to load children.");
       setChildren([]);
       setSelectedChildId(undefined);
     } else {
+      console.log("ChildContext: Children fetched successfully:", data);
       setChildren(data as Child[]);
 
       // Determine the new selectedChildId
@@ -74,17 +77,20 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
         // If no child was selected, or the previously selected child doesn't exist/belong to user,
         // select the first available child.
         newSelectedId = data[0]?.id;
+        console.log("ChildContext: Setting new selectedChildId:", newSelectedId);
       }
       setSelectedChildId(newSelectedId);
     }
     setLoadingChildren(false);
-  }, [user, selectedChildId]); // Include selectedChildId in dependencies to react to its changes
+    console.log("ChildContext: loadingChildren set to false.");
+  }, [user, selectedChildId, authLoading]); // Include authLoading in dependencies to react to its changes
 
   useEffect(() => {
+    console.log("ChildContext: useEffect triggered. Auth Loading:", authLoading, "User:", user?.id);
     if (!authLoading) {
       fetchChildren();
     }
-  }, [authLoading, fetchChildren]);
+  }, [authLoading, fetchChildren, user]); // Added user to dependencies for clarity
 
   useEffect(() => {
     // Persist selectedChildId in localStorage whenever it changes
@@ -114,7 +120,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       if (error && error.code === 'PGRST116') { // No row found
         isPinUnique = true;
       } else if (error) {
-        console.error("Error checking PIN uniqueness:", error);
+        console.error("ChildContext: Error checking PIN uniqueness:", error);
         toast.error("Failed to generate unique PIN.");
         return;
       } else if (existingChild) {
@@ -135,6 +141,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       .single();
 
     if (error) {
+      console.error("ChildContext: Error adding child:", error);
       toast.error("Failed to add child: " + error.message);
     } else if (data) {
       setChildren((prevChildren) => [...prevChildren, data as Child]);
@@ -158,6 +165,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       .eq("user_id", user.id); // Ensure only owner can delete
 
     if (error) {
+      console.error("ChildContext: Error deleting child:", error);
       toast.error("Failed to delete child: " + error.message);
     } else {
       setChildren((prevChildren) => prevChildren.filter((child) => child.id !== id));
@@ -184,6 +192,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       .single();
 
     if (error) {
+      console.error("ChildContext: Error editing child:", error);
       toast.error("Failed to update child: " + error.message);
     } else if (data) {
       setChildren((prevChildren) =>
@@ -213,7 +222,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       if (error && error.code === 'PGRST116') { // No row found
         isPinUnique = true;
       } else if (error) {
-        console.error("Error checking PIN uniqueness for regeneration:", error);
+        console.error("ChildContext: Error checking PIN uniqueness for regeneration:", error);
         toast.error("Failed to generate unique PIN.");
         return;
       } else if (existingChild) {
@@ -230,6 +239,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       .single();
 
     if (error) {
+      console.error("ChildContext: Error regenerating PIN:", error);
       toast.error("Failed to regenerate PIN: " + error.message);
     } else if (data) {
       setChildren((prevChildren) =>
