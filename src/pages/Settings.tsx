@@ -5,7 +5,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { User, Bell, Lock, Languages, PlusCircle } from "lucide-react";
+import { User, Bell, Lock, Languages, PlusCircle, Edit } from "lucide-react"; // Import Edit icon
 import { Link } from "react-router-dom";
 import { useChild } from "@/context/ChildContext";
 import { useAuth } from "@/context/AuthContext";
