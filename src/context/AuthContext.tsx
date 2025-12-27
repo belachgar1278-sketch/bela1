@@ -94,6 +94,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const signUp = async (email: string, password: string, firstName?: string, lastName?: string) => {
     setLoading(true);
+    console.log("Attempting sign up for:", email);
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -106,8 +107,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     });
     setLoading(false);
     if (error) {
+      console.error("Sign up error:", error);
       toast.error(error.message);
     } else {
+      console.log("Sign up successful, data:", data);
       toast.success("Registration successful! Please check your email to confirm your account.");
       navigate("/login");
     }
