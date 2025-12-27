@@ -19,7 +19,7 @@ const Settings = () => {
           <CardDescription>
             Manage your profile information and security.
           </CardDescription>
-        </CardDescription>
+        </CardHeader> {/* Corrected: Removed extra </CardDescription> */}
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <Label htmlFor="parent-name">Parent Name</Label>
