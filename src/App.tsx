@@ -15,6 +15,7 @@ import ChildManagement from "./pages/ChildManagement";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword"; // Import ForgotPassword
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { ChildProvider } from "./context/ChildContext"; // Import ChildProvider here
@@ -31,6 +32,7 @@ const App = () => (
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} /> {/* New route for ForgotPassword */}
             
             <Route element={<ProtectedRoute />}>
               <Route path="/" element={
