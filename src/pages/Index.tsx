@@ -54,6 +54,7 @@ const Index = () => {
   };
 
   const handleDownloadAPK = () => {
+    // In a real implementation, this would point to the actual APK file
     toast.info("In a real implementation, this would download the child companion app APK. For now, please contact support for the Android app.");
   };
 
