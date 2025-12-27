@@ -5,18 +5,21 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { User, Bell, Lock, Languages, PlusCircle, Edit } from "lucide-react"; // Import Edit icon
+import { User, Bell, Lock, Languages, PlusCircle, Edit, Upload } from "lucide-react"; // Import Edit and Upload icons
 import { Link } from "react-router-dom";
 import { useChild } from "@/context/ChildContext";
 import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"; // Import Avatar components
 
 const Settings = () => {
   const { children } = useChild();
-  const { user, profile, updateProfile, loading: authLoading } = useAuth();
+  const { user, profile, updateProfile, updateAvatar, loading: authLoading } = useAuth();
   const [firstName, setFirstName] = useState(profile?.first_name || "");
   const [lastName, setLastName] = useState(profile?.last_name || "");
   const [isEditingName, setIsEditingName] = useState(false);
+  const [selectedAvatarFile, setSelectedAvatarFile] = useState<File | null>(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   useEffect(() => {
     if (profile) {
@@ -29,6 +32,23 @@ const Settings = () => {
     if (firstName.trim() && lastName.trim()) {
       await updateProfile(firstName.trim(), lastName.trim());
       setIsEditingName(false);
+    }
+  };
+
+  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedAvatarFile(e.target.files[0]);
+    } else {
+      setSelectedAvatarFile(null);
+    }
+  };
+
+  const handleUploadAvatar = async () => {
+    if (selectedAvatarFile) {
+      setIsUploadingAvatar(true);
+      await updateAvatar(selectedAvatarFile);
+      setSelectedAvatarFile(null); // Clear selected file after upload
+      setIsUploadingAvatar(false);
     }
   };
 
@@ -81,6 +101,38 @@ const Settings = () => {
           <Button variant="outline" className="w-full">
             <Lock className="mr-2 h-4 w-4" /> Change Password
           </Button>
+        </CardContent>
+      </Card>
+
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle className="flex items-center"><User className="mr-2 h-5 w-5" /> Profile Picture</CardTitle>
+          <CardDescription>
+            Upload or change your profile picture.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center gap-4">
+            <Avatar className="h-20 w-20">
+              <AvatarImage src={profile?.avatar_url || undefined} alt="User Avatar" />
+              <AvatarFallback className="text-xl">{profile?.first_name ? profile.first_name[0] : "P"}</AvatarFallback>
+            </Avatar>
+            <div className="grid gap-2 flex-1">
+              <Label htmlFor="avatar-upload">Upload new avatar</Label>
+              <Input
+                id="avatar-upload"
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarChange}
+                disabled={authLoading || isUploadingAvatar}
+              />
+            </div>
+          </div>
+          {selectedAvatarFile && (
+            <Button onClick={handleUploadAvatar} className="w-full" disabled={authLoading || isUploadingAvatar}>
+              {isUploadingAvatar ? "Uploading..." : <><Upload className="mr-2 h-4 w-4" /> Upload Avatar</>}
+            </Button>
+          )}
         </CardContent>
       </Card>
 

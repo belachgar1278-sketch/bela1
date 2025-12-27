@@ -9,7 +9,7 @@ import { useNavigate } from "react-router-dom";
 interface Profile {
   first_name: string | null;
   last_name: string | null;
-  avatar_url: string | null;
+  avatar_url: string | null; // Added avatar_url to the profile interface
 }
 
 interface AuthContextType {
@@ -20,6 +20,7 @@ interface AuthContextType {
   signUp: (email: string, password: string, firstName?: string, lastName?: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (firstName: string, lastName: string) => Promise<void>;
+  updateAvatar: (file: File) => Promise<void>; // Added updateAvatar function
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -33,7 +34,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const fetchProfile = async (userId: string) => {
     const { data, error } = await supabase
       .from("profiles")
-      .select("first_name, last_name, avatar_url")
+      .select("first_name, last_name, avatar_url") // Select avatar_url
       .eq("id", userId)
       .single();
 
@@ -147,8 +148,55 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
+  const updateAvatar = async (file: File) => {
+    if (!user) {
+      toast.error("You must be logged in to update your avatar.");
+      return;
+    }
+    setLoading(true);
+    const fileExt = file.name.split(".").pop();
+    const fileName = `${user.id}-${Math.random()}.${fileExt}`;
+    const filePath = `${user.id}/${fileName}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("avatars") // Assuming a bucket named 'avatars' exists
+      .upload(filePath, file, {
+        cacheControl: "3600",
+        upsert: false,
+      });
+
+    if (uploadError) {
+      toast.error("Failed to upload avatar: " + uploadError.message);
+      setLoading(false);
+      return;
+    }
+
+    const { data: publicUrlData } = supabase.storage
+      .from("avatars")
+      .getPublicUrl(filePath);
+
+    if (!publicUrlData || !publicUrlData.publicUrl) {
+      toast.error("Failed to get public URL for avatar.");
+      setLoading(false);
+      return;
+    }
+
+    const { error: updateProfileError } = await supabase
+      .from("profiles")
+      .update({ avatar_url: publicUrlData.publicUrl, updated_at: new Date().toISOString() })
+      .eq("id", user.id);
+
+    setLoading(false);
+    if (updateProfileError) {
+      toast.error("Failed to update profile with new avatar URL: " + updateProfileError.message);
+    } else {
+      await fetchProfile(user.id); // Re-fetch profile to update context
+      toast.success("Avatar updated successfully!");
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, profile, loading, signIn, signUp, signOut, updateProfile }}>
+    <AuthContext.Provider value={{ user, profile, loading, signIn, signUp, signOut, updateProfile, updateAvatar }}>
       {children}
     </AuthContext.Provider>
   );

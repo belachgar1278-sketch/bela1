@@ -11,6 +11,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import ChildSelector from "@/components/ChildSelector";
 import { useChild } from "@/context/ChildContext";
 import { useAuth } from "@/context/AuthContext"; // Import useAuth hook
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"; // Import Avatar components
 
 const navItems = [
   { name: "Dashboard", icon: Home, path: "/" },
@@ -26,7 +27,7 @@ const navItems = [
 const Sidebar = () => {
   const isMobile = useIsMobile();
   const { children, selectedChildId, selectChild } = useChild();
-  const { signOut } = useAuth(); // Get signOut function from AuthContext
+  const { signOut, user, profile } = useAuth(); // Get signOut function and user/profile from AuthContext
 
   const handleLogout = async () => {
     await signOut();
@@ -60,6 +61,16 @@ const Sidebar = () => {
     </nav>
   );
 
+  const userAvatar = (
+    <div className="flex items-center gap-2">
+      <Avatar className="h-8 w-8">
+        <AvatarImage src={profile?.avatar_url || undefined} alt="User Avatar" />
+        <AvatarFallback>{profile?.first_name ? profile.first_name[0] : "P"}</AvatarFallback>
+      </Avatar>
+      <span className="font-medium text-sm">{profile?.first_name || "Parent"}</span>
+    </div>
+  );
+
   if (isMobile) {
     return (
       <Sheet>
@@ -73,6 +84,9 @@ const Sidebar = () => {
           <div className="flex items-center justify-between p-4 border-b border-sidebar-border">
             <h2 className="text-xl font-semibold">Parental Control</h2>
             <ThemeToggle />
+          </div>
+          <div className="p-4 border-b border-sidebar-border flex items-center justify-between">
+            {userAvatar}
           </div>
           <div className="p-4 border-b border-sidebar-border">
             <ChildSelector
@@ -92,6 +106,9 @@ const Sidebar = () => {
       <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6 justify-between">
         <h2 className="text-xl font-semibold">Parental Control</h2>
         <ThemeToggle />
+      </div>
+      <div className="p-4 border-b border-sidebar-border flex items-center justify-between">
+        {userAvatar}
       </div>
       <div className="p-4 border-b border-sidebar-border">
         <ChildSelector
