@@ -4,9 +4,9 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
-import { useNavigate } from "react-router-dom";
-import { v4 as uuidv4 } from 'uuid';
+import { toast } => "sonner";
+import { useNavigate } "react-router-dom";
+// Removed: import { v4 as uuidv4 } from 'uuid'; // No longer needed here
 
 const Setup = () => {
   const [loading, setLoading] = useState(false);
@@ -15,42 +15,34 @@ const Setup = () => {
   const handleSetup = async () => {
     setLoading(true);
     try {
-      // Generate a random email and password for the implicit parent account
-      const randomEmail = `parent_${uuidv4()}@dyad.sh`;
-      const randomPassword = uuidv4(); // A strong random password
-
-      // Sign up the new user, explicitly disabling email confirmation
-      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-        email: randomEmail,
-        password: randomPassword,
-        options: {
-          emailRedirectTo: null,
-          disable_email_confirmation: true, // This is the crucial fix
-        },
+      // Call the new Edge Function to create the parent account
+      const { data, error } = await supabase.functions.invoke('create-parent-account', {
+        method: 'POST',
+        // No body needed for this function, it generates credentials internally
       });
 
-      if (signUpError) {
-        throw signUpError;
+      if (error) {
+        throw new Error(error.message);
       }
 
-      // Immediately sign in the newly created user
-      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-        email: randomEmail,
-        password: randomPassword,
+      if (!data || !data.access_token || !data.refresh_token || !data.user_id) {
+        throw new Error("Invalid response from create-parent-account function.");
+      }
+
+      // Set the session on the client side using the tokens from the Edge Function
+      const { error: setSessionError } = await supabase.auth.setSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
       });
 
-      if (signInError) {
-        throw signInError;
+      if (setSessionError) {
+        throw setSessionError;
       }
 
       // Store the user ID locally for persistence
-      if (signInData.user) {
-        localStorage.setItem("dyad_parent_user_id", signInData.user.id);
-        toast.success("Dashboard setup complete! Welcome.");
-        navigate("/");
-      } else {
-        throw new Error("User data not found after sign in.");
-      }
+      localStorage.setItem("dyad_parent_user_id", data.user_id);
+      toast.success("Dashboard setup complete! Welcome.");
+      navigate("/");
 
     } catch (error: any) {
       console.error("Setup error:", error);
@@ -74,7 +66,6 @@ const Setup = () => {
           <Button onClick={handleSetup} className="w-full" disabled={loading}>
             {loading ? "Setting up..." : "Start My Dashboard"}
           </Button>
-          {/* Removed the paragraph about creating a secure, personal account */}
         </CardContent>
       </Card>
     </div>
