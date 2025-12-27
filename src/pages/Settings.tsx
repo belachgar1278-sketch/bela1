@@ -14,7 +14,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const Settings = () => {
   const { children } = useChild();
-  const { user, profile, updateProfile, updateAvatar, loading: authLoading, signOut } = useAuth(); // Added signOut
+  const { user, profile, updateProfile, updateAvatar, loading: authLoading, signOut } = useAuth();
   const [firstName, setFirstName] = useState(profile?.first_name || "");
   const [lastName, setLastName] = useState(profile?.last_name || "");
   const [isEditingName, setIsEditingName] = useState(false);
@@ -98,10 +98,7 @@ const Settings = () => {
               </div>
             )}
           </div>
-          <div className="flex items-center justify-between">
-            <Label htmlFor="parent-email">Email Address</Label>
-            <span id="parent-email" className="text-muted-foreground">{user?.email || "N/A"}</span>
-          </div>
+          {/* Removed email address display */}
           <Button variant="destructive" className="w-full" onClick={handleResetAccount}>
             Reset Parent Account
           </Button>
