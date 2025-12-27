@@ -3,11 +3,13 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { Home, MapPin, MessageSquare, Image, Smartphone, ShieldAlert, Settings, Users } from "lucide-react"; // Added Users icon
+import { Home, MapPin, MessageSquare, Image, Smartphone, ShieldAlert, Settings, Users } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import ChildSelector from "@/components/ChildSelector"; // Import ChildSelector
+import { useChild } from "@/context/ChildContext"; // Import useChild hook
 
 const navItems = [
   { name: "Dashboard", icon: Home, path: "/" },
@@ -16,12 +18,13 @@ const navItems = [
   { name: "Photos & Files", icon: Image, path: "/files" },
   { name: "App & Screen Time", icon: Smartphone, path: "/screen-time" },
   { name: "Safety & Alerts", icon: ShieldAlert, path: "/safety" },
-  { name: "Child Management", icon: Users, path: "/children" }, // New nav item
+  { name: "Child Management", icon: Users, path: "/children" },
   { name: "Settings", icon: Settings, path: "/settings" },
 ];
 
 const Sidebar = () => {
   const isMobile = useIsMobile();
+  const { children, selectedChildId, selectChild } = useChild(); // Use child context
 
   const renderNavLinks = () => (
     <nav className="flex flex-col space-y-2 p-4">
@@ -57,6 +60,13 @@ const Sidebar = () => {
             <h2 className="text-xl font-semibold">Parental Control</h2>
             <ThemeToggle />
           </div>
+          <div className="p-4 border-b border-sidebar-border">
+            <ChildSelector
+              children={children}
+              selectedChildId={selectedChildId}
+              onSelectChild={selectChild}
+            />
+          </div>
           {renderNavLinks()}
         </SheetContent>
       </Sheet>
@@ -68,6 +78,13 @@ const Sidebar = () => {
       <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6 justify-between">
         <h2 className="text-xl font-semibold">Parental Control</h2>
         <ThemeToggle />
+      </div>
+      <div className="p-4 border-b border-sidebar-border">
+        <ChildSelector
+          children={children}
+          selectedChildId={selectedChildId}
+          onSelectChild={selectChild}
+        />
       </div>
       <div className="flex-1 overflow-auto py-2">
         {renderNavLinks()}
