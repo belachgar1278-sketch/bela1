@@ -27,12 +27,19 @@ const ChildContext = createContext<ChildContextType | undefined>(undefined);
 export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: propChildren }) => {
   const { user, loading: authLoading } = useAuth();
   const [children, setChildren] = useState<Child[]>([]);
-  const [selectedChildId, setSelectedChildId] = useState<string | undefined>(undefined);
+  const [selectedChildId, setSelectedChildId] = useState<string | undefined>(() => {
+    // Initialize selectedChildId from localStorage once
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem("selectedChildId") || undefined;
+    }
+    return undefined;
+  });
   const [loadingChildren, setLoadingChildren] = useState(true);
 
   const fetchChildren = useCallback(async () => {
     if (!user) {
       setChildren([]);
+      setSelectedChildId(undefined); // Clear selection if no user
       setLoadingChildren(false);
       return;
     }
@@ -48,16 +55,23 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       console.error("Error fetching children:", error);
       toast.error("Failed to load children.");
       setChildren([]);
+      setSelectedChildId(undefined);
     } else {
       setChildren(data as Child[]);
-      // If no child is selected or the selected child was deleted, select the first one
+
+      // Determine the new selectedChildId
+      let newSelectedId = selectedChildId;
       const currentSelectedChildExists = data.some(child => child.id === selectedChildId);
-      if (!selectedChildId || !currentSelectedChildExists) {
-        setSelectedChildId(data[0]?.id);
+
+      if (!newSelectedId || !currentSelectedChildExists) {
+        // If no child was selected, or the previously selected child doesn't exist/belong to user,
+        // select the first available child.
+        newSelectedId = data[0]?.id;
       }
+      setSelectedChildId(newSelectedId);
     }
     setLoadingChildren(false);
-  }, [user, selectedChildId]);
+  }, [user, selectedChildId]); // Include selectedChildId in dependencies to react to its changes
 
   useEffect(() => {
     if (!authLoading) {
@@ -66,7 +80,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
   }, [authLoading, fetchChildren]);
 
   useEffect(() => {
-    // Persist selectedChildId in localStorage for convenience
+    // Persist selectedChildId in localStorage whenever it changes
     if (selectedChildId) {
       localStorage.setItem("selectedChildId", selectedChildId);
     } else {
@@ -119,8 +133,9 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       setChildren((prevChildren) => prevChildren.filter((child) => child.id !== id));
       toast.info(`Child ${childToDelete?.name || "Unknown"} removed.`);
       if (selectedChildId === id) {
-        // If the deleted child was selected, reset selection
-        setSelectedChildId(children.filter(child => child.id !== id)[0]?.id);
+        // If the deleted child was selected, reset selection to the first remaining child
+        const remainingChildren = children.filter(child => child.id !== id);
+        setSelectedChildId(remainingChildren[0]?.id);
       }
     }
   };
