@@ -17,7 +17,7 @@ interface Child {
 }
 
 const ChildManagement = () => {
-  const { children, addChild, deleteChild, editChild } = useChild();
+  const { children, addChild, deleteChild, editChild, loadingChildren } = useChild();
   const [newChildName, setNewChildName] = useState("");
   const [newChildAge, setNewChildAge] = useState<number | string>("");
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -58,6 +58,14 @@ const ChildManagement = () => {
   const handleSaveEditedChild = (id: string, name: string, age: number) => {
     editChild(id, name, age);
   };
+
+  if (loadingChildren) {
+    return (
+      <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
+        Loading child profiles...
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto p-4">
