@@ -54,15 +54,7 @@ const Index = () => {
   };
 
   const handleDownloadAPK = () => {
-    // In a real implementation, this would point to the actual APK file
-    toast.info("APK download would start now. In a real implementation, this would download the child companion app.");
-    // Simulate download
-    const link = document.createElement('a');
-    link.href = '#'; // This would be the actual APK URL
-    link.download = 'child-companion-app.apk';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    toast.info("In a real implementation, this would download the child companion app APK. For now, please contact support for the Android app.");
   };
 
   if (loadingChildren) {
@@ -183,6 +175,9 @@ const Index = () => {
             >
               <Download className="mr-2 h-4 w-4" /> Download APK
             </Button>
+            <p className="text-xs text-muted-foreground mt-2 text-center">
+              Contact support for the Android app
+            </p>
           </CardContent>
         </Card>
       </div>
