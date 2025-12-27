@@ -1,20 +1,95 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { MapPin, History, PlusCircle } from "lucide-react";
+import { MapPin, PlusCircle } from "lucide-react";
 import { useChild } from "@/context/ChildContext";
-import NoChildSelected from "@/components/NoChildSelected"; // Import NoChildSelected
+import NoChildSelected from "@/components/NoChildSelected";
+import AddLocationDialog from "@/components/AddLocationDialog";
+import LocationList from "@/components/LocationList";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+interface Location {
+  id: string;
+  child_id: string;
+  latitude: number;
+  longitude: number;
+  location_name: string | null;
+  timestamp: string;
+}
 
 const LocationTracking = () => {
   const { children, selectedChildId, loadingChildren } = useChild();
   const selectedChild = children.find(child => child.id === selectedChildId);
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [loadingLocations, setLoadingLocations] = useState(true);
+  const [isAddLocationDialogOpen, setIsAddLocationDialogOpen] = useState(false);
 
-  if (loadingChildren) {
+  const fetchLocations = useCallback(async () => {
+    if (!selectedChildId) {
+      setLocations([]);
+      setLoadingLocations(false);
+      return;
+    }
+
+    setLoadingLocations(true);
+    const { data, error } = await supabase
+      .from("locations")
+      .select("*")
+      .eq("child_id", selectedChildId)
+      .order("timestamp", { ascending: false });
+
+    if (error) {
+      console.error("Error fetching locations:", error);
+      toast.error("Failed to load locations.");
+      setLocations([]);
+    } else {
+      setLocations(data as Location[]);
+    }
+    setLoadingLocations(false);
+  }, [selectedChildId]);
+
+  useEffect(() => {
+    if (selectedChildId) {
+      fetchLocations();
+    }
+  }, [selectedChildId, fetchLocations]);
+
+  const handleAddLocation = async (locationName: string, latitude: number, longitude: number) => {
+    if (!selectedChildId) {
+      toast.error("No child selected to add location.");
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from("locations")
+      .insert({
+        child_id: selectedChildId,
+        location_name: locationName,
+        latitude,
+        longitude,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Error adding location:", error);
+      toast.error("Failed to add location: " + error.message);
+      throw error; // Re-throw to be caught by dialog
+    } else if (data) {
+      setLocations((prev) => [data as Location, ...prev]);
+      toast.success(`Location "${data.location_name}" added successfully!`);
+    }
+  };
+
+  const latestLocation = locations[0];
+
+  if (loadingChildren || loadingLocations) {
     return (
       <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
-        Loading child data...
+        Loading child data and locations...
       </div>
     );
   }
@@ -38,7 +113,15 @@ const LocationTracking = () => {
             (Requires Android Companion App integration for full functionality)
           </p>
           <div className="mt-4 h-64 bg-gray-100 dark:bg-gray-800 rounded-md flex items-center justify-center text-muted-foreground text-center p-4">
-            <MapPin className="h-8 w-8 mr-2" /> Map Interface Placeholder: {selectedChild.name} is currently at Home.
+            <MapPin className="h-8 w-8 mr-2" />
+            {latestLocation ? (
+              <span>
+                {selectedChild.name} is currently at {latestLocation.location_name || "an unknown location"} (Lat: {latestLocation.latitude.toFixed(4)}, Lon: {latestLocation.longitude.toFixed(4)}).
+                Last updated: {new Date(latestLocation.timestamp).toLocaleString()}
+              </span>
+            ) : (
+              <span>No live location data available.</span>
+            )}
           </div>
           <Button className="w-full mt-4">
             <MapPin className="mr-2 h-4 w-4" /> View Live Location
@@ -46,33 +129,9 @@ const LocationTracking = () => {
         </CardContent>
       </Card>
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Location History</CardTitle>
-          <CardDescription>
-            Review {selectedChild.name}'s movements over the last 24 hours or 7 days.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2 text-sm text-muted-foreground">
-            <div className="flex justify-between">
-              <span>10:30 AM - Arrived at School</span>
-              <span>Today</span>
-            </div>
-            <div className="flex justify-between">
-              <span>08:00 AM - Left Home</span>
-              <span>Today</span>
-            </div>
-            <div className="flex justify-between">
-              <span>05:00 PM - Arrived at Park</span>
-              <span>Yesterday</span>
-            </div>
-          </div>
-          <Button variant="outline" className="w-full mt-4">
-            <History className="mr-2 h-4 w-4" /> View Full History
-          </Button>
-        </CardContent>
-      </Card>
+      <div className="mb-6">
+        <LocationList locations={locations} childName={selectedChild.name} />
+      </div>
 
       <Card>
         <CardHeader>
@@ -80,15 +139,20 @@ const LocationTracking = () => {
           <CardDescription>Define and manage safe zones like home and school for {selectedChild.name}. Get alerts when {selectedChild.name} enters or leaves these areas.</CardDescription>
         </CardHeader>
         <CardContent>
-          <ul className="list-disc list-inside text-muted-foreground mb-4">
-            <li>Home (123 Main St) - Active</li>
-            <li>School (456 Oak Ave) - Active</li>
-          </ul>
-          <Button variant="secondary" className="w-full">
-            <PlusCircle className="mr-2 h-4 w-4" /> Manage Safe Zones
+          <p className="text-muted-foreground mb-4">
+            You can add frequently visited places as safe zones.
+          </p>
+          <Button variant="secondary" className="w-full" onClick={() => setIsAddLocationDialogOpen(true)}>
+            <PlusCircle className="mr-2 h-4 w-4" /> Add New Safe Zone
           </Button>
         </CardContent>
       </Card>
+
+      <AddLocationDialog
+        isOpen={isAddLocationDialogOpen}
+        onClose={() => setIsAddLocationDialogOpen(false)}
+        onSave={handleAddLocation}
+      />
     </div>
   );
 };
