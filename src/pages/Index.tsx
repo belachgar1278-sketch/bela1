@@ -26,13 +26,26 @@ const Index = () => {
   return (
     <div className="container mx-auto p-4">
       <h1 className="text-3xl font-bold mb-4">
-        Welcome, {parentName}! {selectedChild ? `Viewing: ${selectedChild.name}` : "Please select a child."}
+        Welcome, {parentName}!
       </h1>
       <p className="text-lg text-muted-foreground mb-8">
-        Here's a quick overview of {selectedChild ? `${selectedChild.name}'s` : "your child's"} activity and important alerts.
+        {selectedChild ? `Here's a quick overview of ${selectedChild.name}'s activity and important alerts.` : "Please select a child or add a new one to view their dashboard."}
       </p>
 
-      {selectedChild ? (
+      {children.length === 0 ? (
+        <div className="text-center text-muted-foreground text-xl mt-10">
+          <p className="mb-4">No children added yet. Please add a child to view their dashboard.</p>
+          <Link to="/children">
+            <Button>
+              <PlusCircle className="mr-2 h-4 w-4" /> Add New Child
+            </Button>
+          </Link>
+        </div>
+      ) : !selectedChild ? (
+        <div className="text-center text-muted-foreground text-xl mt-10">
+          <p className="mb-4">Please select a child from the dropdown in the sidebar or header to view their dashboard.</p>
+        </div>
+      ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
             <Card>
@@ -132,23 +145,25 @@ const Index = () => {
             </CardContent>
           </Card>
         </>
-      ) : (
-        <p className="text-center text-muted-foreground text-xl mt-10">No children added yet. Please add a child to view their dashboard.</p>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Manage Children</CardTitle>
-          <CardDescription>Add or manage profiles for your children.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Link to="/children">
-            <Button className="w-full">
-              <PlusCircle className="mr-2 h-4 w-4" /> Add New Child
-            </Button>
-          </Link>
-        </CardContent>
-      </Card>
+      {/* This card is now redundant if no children are added, as the above block handles it.
+          Keeping it for now, but it might be removed in a future iteration if the UX is fully consolidated. */}
+      {children.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Manage Children</CardTitle>
+            <CardDescription>Add or manage profiles for your children.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link to="/children">
+              <Button className="w-full">
+                <PlusCircle className="mr-2 h-4 w-4" /> Add New Child
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 };
