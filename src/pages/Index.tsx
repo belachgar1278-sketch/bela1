@@ -1,29 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MapPin, MessageSquare, Image, Smartphone, ShieldAlert, BellRing, PlusCircle } from "lucide-react";
 import { Link } from "react-router-dom";
-import ChildSelector from "@/components/ChildSelector"; // Import the new ChildSelector component
-
-interface Child {
-  id: string;
-  name: string;
-  age: number;
-}
-
-const mockChildren: Child[] = [
-  { id: "1", name: "Sarah", age: 10 },
-  { id: "2", name: "Ahmed", age: 8 },
-  { id: "3", name: "Layla", age: 12 },
-];
+import ChildSelector from "@/components/ChildSelector";
+import { useChild } from "@/context/ChildContext"; // Import useChild hook
 
 const Index = () => {
   const parentName = "Parent";
-  const [selectedChildId, setSelectedChildId] = useState<string | undefined>(mockChildren[0]?.id);
-
-  const selectedChild = mockChildren.find(child => child.id === selectedChildId);
+  const { children, selectedChildId, selectChild } = useChild(); // Use context
+  
+  const selectedChild = children.find(child => child.id === selectedChildId);
 
   return (
     <div className="container mx-auto p-4">
@@ -35,9 +24,9 @@ const Index = () => {
       </p>
 
       <ChildSelector
-        children={mockChildren}
-        selectedChildId={selectedChildId}
-        onSelectChild={setSelectedChildId}
+        children={children} // Pass children from context
+        selectedChildId={selectedChildId} // Pass selectedChildId from context
+        onSelectChild={selectChild} // Pass selectChild from context
       />
 
       {selectedChild ? (
@@ -113,7 +102,7 @@ const Index = () => {
           </Card>
         </div>
       ) : (
-        <p className="text-center text-muted-foreground text-xl mt-10">Please select a child from the dropdown above to view their dashboard.</p>
+        <p className="text-center text-muted-foreground text-xl mt-10">No children added yet. Please add a child to view their dashboard.</p>
       )}
 
       <Card className="mb-8">

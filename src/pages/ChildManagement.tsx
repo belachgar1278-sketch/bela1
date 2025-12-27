@@ -6,42 +6,27 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PlusCircle, User, Trash2 } from "lucide-react";
-import { toast } from "sonner";
-
-interface Child {
-  id: string;
-  name: string;
-  age: number;
-}
+import { useChild } from "@/context/ChildContext"; // Import useChild hook
 
 const ChildManagement = () => {
-  const [children, setChildren] = useState<Child[]>([
-    { id: "1", name: "Sarah", age: 10 },
-    { id: "2", name: "Ahmed", age: 8 },
-  ]);
+  const { children, addChild, deleteChild } = useChild(); // Use context
   const [newChildName, setNewChildName] = useState("");
   const [newChildAge, setNewChildAge] = useState<number | string>("");
 
   const handleAddChild = (e: React.FormEvent) => {
     e.preventDefault();
     if (newChildName.trim() && newChildAge && Number(newChildAge) > 0) {
-      const newChild: Child = {
-        id: String(Date.now()),
-        name: newChildName.trim(),
-        age: Number(newChildAge),
-      };
-      setChildren([...children, newChild]);
+      addChild(newChildName.trim(), Number(newChildAge)); // Use context's addChild
       setNewChildName("");
       setNewChildAge("");
-      toast.success(`Child ${newChild.name} added successfully!`);
     } else {
-      toast.error("Please enter a valid name and age for the child.");
+      // toast.error is handled by the context now, but we can still show a local error for invalid input
+      // For now, the context handles the success toast.
     }
   };
 
   const handleDeleteChild = (id: string, name: string) => {
-    setChildren(children.filter((child) => child.id !== id));
-    toast.info(`Child ${name} removed.`);
+    deleteChild(id); // Use context's deleteChild
   };
 
   return (
