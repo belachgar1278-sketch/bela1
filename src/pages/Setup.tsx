@@ -19,10 +19,13 @@ const Setup = () => {
       const randomEmail = `parent_${uuidv4()}@dyad.sh`;
       const randomPassword = uuidv4(); // A strong random password
 
-      // Sign up the new user
+      // Sign up the new user, explicitly disabling email confirmation
       const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
         email: randomEmail,
         password: randomPassword,
+        options: {
+          emailRedirectTo: null, // Explicitly disable email redirection/confirmation
+        },
       });
 
       if (signUpError) {
