@@ -5,12 +5,11 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Button } from "@/components/ui/button";
 import { MapPin, MessageSquare, Image, Smartphone, ShieldAlert, BellRing, PlusCircle } from "lucide-react";
 import { Link } from "react-router-dom";
-import ChildSelector from "@/components/ChildSelector";
 import { useChild } from "@/context/ChildContext"; // Import useChild hook
 
 const Index = () => {
   const parentName = "Parent";
-  const { children, selectedChildId, selectChild } = useChild(); // Use context
+  const { children, selectedChildId } = useChild(); // Use context
   
   const selectedChild = children.find(child => child.id === selectedChildId);
 
@@ -22,12 +21,6 @@ const Index = () => {
       <p className="text-lg text-muted-foreground mb-8">
         Here's a quick overview of {selectedChild ? `${selectedChild.name}'s` : "your child's"} activity and important alerts.
       </p>
-
-      <ChildSelector
-        children={children} // Pass children from context
-        selectedChildId={selectedChildId} // Pass selectedChildId from context
-        onSelectChild={selectChild} // Pass selectChild from context
-      />
 
       {selectedChild ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
