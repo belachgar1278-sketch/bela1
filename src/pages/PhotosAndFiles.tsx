@@ -4,16 +4,28 @@ import React from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Image, Video, FileText, Search } from "lucide-react";
+import { useChild } from "@/context/ChildContext"; // Import useChild hook
 
 const PhotosAndFiles = () => {
+  const { children, selectedChildId } = useChild();
+  const selectedChild = children.find(child => child.id === selectedChildId);
+
+  if (!selectedChild) {
+    return (
+      <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
+        Please select a child from the dashboard or add a new child to view photos and files.
+      </div>
+    );
+  }
+
   return (
     <div className="container mx-auto p-4">
-      <h1 className="text-3xl font-bold mb-6">Photos & Files Supervision</h1>
+      <h1 className="text-3xl font-bold mb-6">{selectedChild.name}'s Photos & Files Supervision</h1>
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>View Device Content</CardTitle>
           <CardDescription>
-            This section will allow you to view existing photos, videos, and files stored on the child’s device.
+            This section will allow you to view existing photos, videos, and files stored on {selectedChild.name}'s device.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -48,12 +60,12 @@ const PhotosAndFiles = () => {
         <CardHeader>
           <CardTitle>Content Review Request</CardTitle>
           <CardDescription>
-            Request a review of specific content on your child's device.
+            Request a review of specific content on {selectedChild.name}'s device.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground mb-4">
-            You can request your child to share specific photos or files for review.
+            You can request {selectedChild.name} to share specific photos or files for review.
           </p>
           <Button variant="outline" className="w-full">
             Request Content Review

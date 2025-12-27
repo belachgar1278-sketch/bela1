@@ -4,16 +4,28 @@ import React from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MapPin, History, PlusCircle } from "lucide-react";
+import { useChild } from "@/context/ChildContext"; // Import useChild hook
 
 const LocationTracking = () => {
+  const { children, selectedChildId } = useChild();
+  const selectedChild = children.find(child => child.id === selectedChildId);
+
+  if (!selectedChild) {
+    return (
+      <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
+        Please select a child from the dashboard or add a new child to view location tracking.
+      </div>
+    );
+  }
+
   return (
     <div className="container mx-auto p-4">
-      <h1 className="text-3xl font-bold mb-6">Child Location Tracking</h1>
+      <h1 className="text-3xl font-bold mb-6">{selectedChild.name}'s Location Tracking</h1>
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>Real-time Location</CardTitle>
           <CardDescription>
-            View your child's current GPS location on the map.
+            View {selectedChild.name}'s current GPS location on the map.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -21,7 +33,7 @@ const LocationTracking = () => {
             (Requires Android Companion App integration for full functionality)
           </p>
           <div className="mt-4 h-64 bg-gray-100 dark:bg-gray-800 rounded-md flex items-center justify-center text-muted-foreground text-center p-4">
-            <MapPin className="h-8 w-8 mr-2" /> Map Interface Placeholder: Child is currently at Home.
+            <MapPin className="h-8 w-8 mr-2" /> Map Interface Placeholder: {selectedChild.name} is currently at Home.
           </div>
           <Button className="w-full mt-4">
             <MapPin className="mr-2 h-4 w-4" /> View Live Location
@@ -33,7 +45,7 @@ const LocationTracking = () => {
         <CardHeader>
           <CardTitle>Location History</CardTitle>
           <CardDescription>
-            Review your child's movements over the last 24 hours or 7 days.
+            Review {selectedChild.name}'s movements over the last 24 hours or 7 days.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -60,7 +72,7 @@ const LocationTracking = () => {
       <Card>
         <CardHeader>
           <CardTitle>Safe Zones</CardTitle>
-          <CardDescription>Define and manage safe zones like home and school. Get alerts when your child enters or leaves these areas.</CardDescription>
+          <CardDescription>Define and manage safe zones like home and school for {selectedChild.name}. Get alerts when {selectedChild.name} enters or leaves these areas.</CardDescription>
         </CardHeader>
         <CardContent>
           <ul className="list-disc list-inside text-muted-foreground mb-4">

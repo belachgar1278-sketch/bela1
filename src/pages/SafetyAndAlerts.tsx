@@ -4,16 +4,28 @@ import React from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { BellRing, AlertTriangle, MapPin, Smartphone, XCircle } from "lucide-react";
+import { useChild } from "@/context/ChildContext"; // Import useChild hook
 
 const SafetyAndAlerts = () => {
+  const { children, selectedChildId } = useChild();
+  const selectedChild = children.find(child => child.id === selectedChildId);
+
+  if (!selectedChild) {
+    return (
+      <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
+        Please select a child from the dashboard or add a new child to view safety and alerts.
+      </div>
+    );
+  }
+
   return (
     <div className="container mx-auto p-4">
-      <h1 className="text-3xl font-bold mb-6">Safety & Alerts</h1>
+      <h1 className="text-3xl font-bold mb-6">{selectedChild.name}'s Safety & Alerts</h1>
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>Emergency SOS</CardTitle>
           <CardDescription>
-            In case of an emergency, your child can trigger an SOS alert.
+            In case of an emergency, {selectedChild.name} can trigger an SOS alert.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -42,21 +54,21 @@ const SafetyAndAlerts = () => {
             <div className="flex items-start space-x-3 bg-yellow-100 dark:bg-yellow-900 p-3 rounded-md text-yellow-800 dark:text-yellow-200">
               <Smartphone className="h-5 w-5 flex-shrink-0 mt-1" />
               <div>
-                <p className="font-medium">New app "Game X" installed.</p>
+                <p className="font-medium">New app "Game X" installed on {selectedChild.name}'s device.</p>
                 <p className="text-sm text-yellow-700 dark:text-yellow-300">10 minutes ago</p>
               </div>
             </div>
             <div className="flex items-start space-x-3 bg-red-100 dark:bg-red-900 p-3 rounded-md text-red-800 dark:text-red-200">
               <MapPin className="h-5 w-5 flex-shrink-0 mt-1" />
               <div>
-                <p className="font-medium">Child left "School" safe zone.</p>
+                <p className="font-medium">{selectedChild.name} left "School" safe zone.</p>
                 <p className="text-sm text-red-700 dark:text-red-300">2 hours ago</p>
               </div>
             </div>
             <div className="flex items-start space-x-3 bg-blue-100 dark:bg-blue-900 p-3 rounded-md text-blue-800 dark:text-blue-200">
               <Smartphone className="h-5 w-5 flex-shrink-0 mt-1" />
               <div>
-                <p className="font-medium">Excessive screen time detected.</p>
+                <p className="font-medium">Excessive screen time detected on {selectedChild.name}'s device.</p>
                 <p className="text-sm text-blue-700 dark:text-blue-300">Yesterday</p>
               </div>
             </div>

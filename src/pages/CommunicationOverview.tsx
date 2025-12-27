@@ -4,16 +4,28 @@ import React from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MessageSquare, Phone, AppWindow } from "lucide-react";
+import { useChild } from "@/context/ChildContext"; // Import useChild hook
 
 const CommunicationOverview = () => {
+  const { children, selectedChildId } = useChild();
+  const selectedChild = children.find(child => child.id === selectedChildId);
+
+  if (!selectedChild) {
+    return (
+      <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
+        Please select a child from the dashboard or add a new child to view communication overview.
+      </div>
+    );
+  }
+
   return (
     <div className="container mx-auto p-4">
-      <h1 className="text-3xl font-bold mb-6">Communication Overview</h1>
+      <h1 className="text-3xl font-bold mb-6">{selectedChild.name}'s Communication Overview</h1>
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>App Usage & Contacts</CardTitle>
           <CardDescription>
-            This section will show contacted apps, communication frequency, and most contacted numbers (metadata only).
+            This section will show {selectedChild.name}'s contacted apps, communication frequency, and most contacted numbers (metadata only).
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -49,7 +61,7 @@ const CommunicationOverview = () => {
         <CardHeader>
           <CardTitle>Communication Frequency Chart</CardTitle>
           <CardDescription>
-            A visual representation of communication activity over time.
+            A visual representation of {selectedChild.name}'s communication activity over time.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -5,17 +5,29 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Clock, Ban, ListChecks } from "lucide-react"; // Changed Block to Ban
+import { Clock, Ban, ListChecks } from "lucide-react";
+import { useChild } from "@/context/ChildContext"; // Import useChild hook
 
 const AppAndScreenTime = () => {
+  const { children, selectedChildId } = useChild();
+  const selectedChild = children.find(child => child.id === selectedChildId);
+
+  if (!selectedChild) {
+    return (
+      <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
+        Please select a child from the dashboard or add a new child to view app and screen time.
+      </div>
+    );
+  }
+
   return (
     <div className="container mx-auto p-4">
-      <h1 className="text-3xl font-bold mb-6">App & Screen Time Control</h1>
+      <h1 className="text-3xl font-bold mb-6">{selectedChild.name}'s App & Screen Time Control</h1>
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>Daily Screen Time Summary</CardTitle>
           <CardDescription>
-            Overview of your child's total screen time and device usage.
+            Overview of {selectedChild.name}'s total screen time and device usage.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -42,7 +54,7 @@ const AppAndScreenTime = () => {
         <CardHeader>
           <CardTitle>Installed Apps & Limits</CardTitle>
           <CardDescription>
-            Manage installed applications and set daily time limits or block access.
+            Manage installed applications and set daily time limits or block access for {selectedChild.name}.
           </CardDescription>
         </CardHeader>
         <CardContent>
