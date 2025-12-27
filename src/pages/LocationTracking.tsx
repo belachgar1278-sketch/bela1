@@ -8,6 +8,9 @@ import { useChild } from "@/context/ChildContext";
 import NoChildSelected from "@/components/NoChildSelected";
 import AddLocationDialog from "@/components/AddLocationDialog";
 import LocationList from "@/components/LocationList";
+import SafeZoneList from "@/components/SafeZoneList"; // Import SafeZoneList
+import EditLocationDialog from "@/components/EditLocationDialog"; // Import EditLocationDialog
+import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog"; // Re-use for safe zones
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -20,12 +23,28 @@ interface Location {
   timestamp: string;
 }
 
+interface SafeZone {
+  id: string;
+  child_id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  radius: number;
+  created_at: string;
+}
+
 const LocationTracking = () => {
   const { children, selectedChildId, loadingChildren } = useChild();
   const selectedChild = children.find(child => child.id === selectedChildId);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [safeZones, setSafeZones] = useState<SafeZone[]>([]);
   const [loadingLocations, setLoadingLocations] = useState(true);
+  const [loadingSafeZones, setLoadingSafeZones] = useState(true);
   const [isAddLocationDialogOpen, setIsAddLocationDialogOpen] = useState(false);
+  const [isEditLocationDialogOpen, setIsEditLocationDialogOpen] = useState(false);
+  const [editingSafeZone, setEditingSafeZone] = useState<SafeZone | null>(null);
+  const [isDeleteSafeZoneDialogOpen, setIsDeleteSafeZoneDialogOpen] = useState(false);
+  const [safeZoneToDelete, setSafeZoneToDelete] = useState<SafeZone | null>(null);
 
   const fetchLocations = useCallback(async () => {
     if (!selectedChildId) {
@@ -51,42 +70,151 @@ const LocationTracking = () => {
     setLoadingLocations(false);
   }, [selectedChildId]);
 
+  const fetchSafeZones = useCallback(async () => {
+    if (!selectedChildId) {
+      setSafeZones([]);
+      setLoadingSafeZones(false);
+      return;
+    }
+
+    setLoadingSafeZones(true);
+    const { data, error } = await supabase
+      .from("safe_zones")
+      .select("*")
+      .eq("child_id", selectedChildId)
+      .order("name", { ascending: true });
+
+    if (error) {
+      console.error("Error fetching safe zones:", error);
+      toast.error("Failed to load safe zones.");
+      setSafeZones([]);
+    } else {
+      setSafeZones(data as SafeZone[]);
+    }
+    setLoadingSafeZones(false);
+  }, [selectedChildId]);
+
   useEffect(() => {
     if (selectedChildId) {
       fetchLocations();
+      fetchSafeZones();
     }
-  }, [selectedChildId, fetchLocations]);
+  }, [selectedChildId, fetchLocations, fetchSafeZones]);
 
-  const handleAddLocation = async (locationName: string, latitude: number, longitude: number) => {
+  const handleAddLocation = async (locationName: string, latitude: number, longitude: number, isSafeZone: boolean, radius?: number) => {
     if (!selectedChildId) {
       toast.error("No child selected to add location.");
       return;
     }
 
+    if (isSafeZone) {
+      const { data, error } = await supabase
+        .from("safe_zones")
+        .insert({
+          child_id: selectedChildId,
+          name: locationName,
+          latitude,
+          longitude,
+          radius: radius || 100, // Default to 100m if not provided for safe zone
+        })
+        .select()
+        .single();
+
+      if (error) {
+        console.error("Error adding safe zone:", error);
+        toast.error("Failed to add safe zone: " + error.message);
+        throw error;
+      } else if (data) {
+        setSafeZones((prev) => [...prev, data as SafeZone]);
+        toast.success(`Safe zone "${data.name}" added successfully!`);
+      }
+    } else {
+      const { data, error } = await supabase
+        .from("locations")
+        .insert({
+          child_id: selectedChildId,
+          location_name: locationName,
+          latitude,
+          longitude,
+        })
+        .select()
+        .single();
+
+      if (error) {
+        console.error("Error adding location:", error);
+        toast.error("Failed to add location: " + error.message);
+        throw error;
+      } else if (data) {
+        setLocations((prev) => [data as Location, ...prev]);
+        toast.success(`Location "${data.location_name}" added successfully!`);
+      }
+    }
+  };
+
+  const handleEditSafeZone = (zone: SafeZone) => {
+    setEditingSafeZone(zone);
+    setIsEditLocationDialogOpen(true);
+  };
+
+  const handleSaveEditedSafeZone = async (id: string, name: string, latitude: number, longitude: number, radius?: number) => {
+    if (!selectedChildId) {
+      toast.error("No child selected.");
+      return;
+    }
+    if (!radius) {
+      toast.error("Radius is required for a safe zone.");
+      return;
+    }
+
     const { data, error } = await supabase
-      .from("locations")
-      .insert({
-        child_id: selectedChildId,
-        location_name: locationName,
-        latitude,
-        longitude,
-      })
+      .from("safe_zones")
+      .update({ name, latitude, longitude, radius, created_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("child_id", selectedChildId)
       .select()
       .single();
 
     if (error) {
-      console.error("Error adding location:", error);
-      toast.error("Failed to add location: " + error.message);
-      throw error; // Re-throw to be caught by dialog
+      console.error("Error updating safe zone:", error);
+      toast.error("Failed to update safe zone: " + error.message);
+      throw error;
     } else if (data) {
-      setLocations((prev) => [data as Location, ...prev]);
-      toast.success(`Location "${data.location_name}" added successfully!`);
+      setSafeZones((prev) => prev.map(zone => zone.id === id ? (data as SafeZone) : zone));
+      toast.success(`Safe zone "${data.name}" updated successfully!`);
     }
+  };
+
+  const handleDeleteSafeZoneClick = (zone: SafeZone) => {
+    setSafeZoneToDelete(zone);
+    setIsDeleteSafeZoneDialogOpen(true);
+  };
+
+  const handleConfirmDeleteSafeZone = async () => {
+    if (!safeZoneToDelete || !selectedChildId) {
+      toast.error("No safe zone selected for deletion.");
+      return;
+    }
+
+    const { error } = await supabase
+      .from("safe_zones")
+      .delete()
+      .eq("id", safeZoneToDelete.id)
+      .eq("child_id", selectedChildId);
+
+    if (error) {
+      console.error("Error deleting safe zone:", error);
+      toast.error("Failed to delete safe zone: " + error.message);
+    } else {
+      setSafeZones((prev) => prev.filter(zone => zone.id !== safeZoneToDelete.id));
+      toast.info(`Safe zone "${safeZoneToDelete.name}" deleted.`);
+    }
+    setSafeZoneToDelete(null);
+    setIsDeleteSafeZoneDialogOpen(false);
   };
 
   const latestLocation = locations[0];
 
-  if (loadingChildren || loadingLocations) {
+  if (loadingChildren || loadingLocations || loadingSafeZones) {
     return (
       <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
         Loading child data and locations...
@@ -133,9 +261,18 @@ const LocationTracking = () => {
         <LocationList locations={locations} childName={selectedChild.name} />
       </div>
 
+      <div className="mb-6">
+        <SafeZoneList
+          safeZones={safeZones}
+          childName={selectedChild.name}
+          onDeleteSafeZone={handleDeleteSafeZoneClick}
+          onEditSafeZone={handleEditSafeZone}
+        />
+      </div>
+
       <Card>
         <CardHeader>
-          <CardTitle>Safe Zones</CardTitle>
+          <CardTitle>Manage Safe Zones</CardTitle>
           <CardDescription>Define and manage safe zones like home and school for {selectedChild.name}. Get alerts when {selectedChild.name} enters or leaves these areas.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -153,6 +290,24 @@ const LocationTracking = () => {
         onClose={() => setIsAddLocationDialogOpen(false)}
         onSave={handleAddLocation}
       />
+
+      {editingSafeZone && (
+        <EditLocationDialog
+          isOpen={isEditLocationDialogOpen}
+          onClose={() => setIsEditLocationDialogOpen(false)}
+          location={editingSafeZone}
+          onSave={handleSaveEditedSafeZone}
+        />
+      )}
+
+      {safeZoneToDelete && (
+        <DeleteConfirmationDialog
+          isOpen={isDeleteSafeZoneDialogOpen}
+          onClose={() => setIsDeleteSafeZoneDialogOpen(false)}
+          onConfirm={handleConfirmDeleteSafeZone}
+          childName={safeZoneToDelete.name}
+        />
+      )}
     </div>
   );
 };

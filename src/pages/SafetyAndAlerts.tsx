@@ -1,20 +1,114 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { BellRing, AlertTriangle, MapPin, Smartphone, XCircle, PlusCircle } from "lucide-react";
+import { AlertTriangle, PlusCircle } from "lucide-react";
 import { useChild } from "@/context/ChildContext";
-import NoChildSelected from "@/components/NoChildSelected"; // Import NoChildSelected
+import NoChildSelected from "@/components/NoChildSelected";
+import AlertList from "@/components/AlertList"; // Import AlertList
+import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog"; // Re-use for clearing alerts
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+interface Alert {
+  id: string;
+  child_id: string;
+  type: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+}
 
 const SafetyAndAlerts = () => {
   const { children, selectedChildId, loadingChildren } = useChild();
   const selectedChild = children.find(child => child.id === selectedChildId);
+  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [loadingAlerts, setLoadingAlerts] = useState(true);
+  const [isClearAllAlertsDialogOpen, setIsClearAllAlertsDialogOpen] = useState(false);
 
-  if (loadingChildren) {
+  const fetchAlerts = useCallback(async () => {
+    if (!selectedChildId) {
+      setAlerts([]);
+      setLoadingAlerts(false);
+      return;
+    }
+
+    setLoadingAlerts(true);
+    const { data, error } = await supabase
+      .from("alerts")
+      .select("*")
+      .eq("child_id", selectedChildId)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Error fetching alerts:", error);
+      toast.error("Failed to load alerts.");
+      setAlerts([]);
+    } else {
+      setAlerts(data as Alert[]);
+    }
+    setLoadingAlerts(false);
+  }, [selectedChildId]);
+
+  useEffect(() => {
+    if (selectedChildId) {
+      fetchAlerts();
+    }
+  }, [selectedChildId, fetchAlerts]);
+
+  const handleClearAllAlertsClick = () => {
+    setIsClearAllAlertsDialogOpen(true);
+  };
+
+  const handleConfirmClearAllAlerts = async () => {
+    if (!selectedChildId) {
+      toast.error("No child selected to clear alerts.");
+      return;
+    }
+
+    const { error } = await supabase
+      .from("alerts")
+      .delete()
+      .eq("child_id", selectedChildId);
+
+    if (error) {
+      console.error("Error clearing alerts:", error);
+      toast.error("Failed to clear alerts: " + error.message);
+    } else {
+      setAlerts([]);
+      toast.info("All alerts cleared.");
+    }
+    setIsClearAllAlertsDialogOpen(false);
+  };
+
+  const handleMarkAlertAsRead = async (alertId: string) => {
+    if (!selectedChildId) {
+      toast.error("No child selected.");
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from("alerts")
+      .update({ is_read: true })
+      .eq("id", alertId)
+      .eq("child_id", selectedChildId)
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Error marking alert as read:", error);
+      toast.error("Failed to mark alert as read: " + error.message);
+    } else if (data) {
+      setAlerts((prev) => prev.map(alert => alert.id === alertId ? (data as Alert) : alert));
+      toast.success("Alert marked as read.");
+    }
+  };
+
+  if (loadingChildren || loadingAlerts) {
     return (
       <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
-        Loading child data...
+        Loading child data and alerts...
       </div>
     );
   }
@@ -46,43 +140,41 @@ const SafetyAndAlerts = () => {
         </CardContent>
       </Card>
 
-      <Card className="mb-6">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-lg font-semibold">Recent Alerts</CardTitle>
-          <BellRing className="h-5 w-5 text-muted-foreground" />
+      <div className="mb-6">
+        <AlertList
+          alerts={alerts}
+          childName={selectedChild.name}
+          onClearAlerts={handleClearAllAlertsClick}
+          onMarkAsRead={handleMarkAlertAsRead}
+        />
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Alert Settings</CardTitle>
+          <CardDescription>
+            Configure what types of alerts you receive for {selectedChild.name}.
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground mb-4">
-            (Requires Android Companion App integration for full functionality)
+          <p className="text-muted-foreground">
+            (Alert settings and custom rules coming soon.)
           </p>
-          <div className="space-y-3">
-            <div className="flex items-start space-x-3 bg-yellow-100 dark:bg-yellow-900 p-3 rounded-md text-yellow-800 dark:text-yellow-200">
-              <Smartphone className="h-5 w-5 flex-shrink-0 mt-1" />
-              <div>
-                <p className="font-medium">New app "Game X" installed on {selectedChild.name}'s device.</p>
-                <p className="text-sm text-yellow-700 dark:text-yellow-300">10 minutes ago</p>
-              </div>
-            </div>
-            <div className="flex items-start space-x-3 bg-red-100 dark:bg-red-900 p-3 rounded-md text-red-800 dark:text-red-200">
-              <MapPin className="h-5 w-5 flex-shrink-0 mt-1" />
-              <div>
-                <p className="font-medium">{selectedChild.name} left "School" safe zone.</p>
-                <p className="text-sm text-red-700 dark:text-red-300">2 hours ago</p>
-              </div>
-            </div>
-            <div className="flex items-start space-x-3 bg-blue-100 dark:bg-blue-900 p-3 rounded-md text-blue-800 dark:text-blue-200">
-              <Smartphone className="h-5 w-5 flex-shrink-0 mt-1" />
-              <div>
-                <p className="font-medium">Excessive screen time detected on {selectedChild.name}'s device.</p>
-                <p className="text-sm text-blue-700 dark:text-blue-300">Yesterday</p>
-              </div>
-            </div>
-          </div>
           <Button variant="outline" className="w-full mt-4">
-            <XCircle className="mr-2 h-4 w-4" /> Clear All Alerts
+            <PlusCircle className="mr-2 h-4 w-4" /> Manage Alert Rules
           </Button>
         </CardContent>
       </Card>
+
+      {selectedChild && (
+        <DeleteConfirmationDialog
+          isOpen={isClearAllAlertsDialogOpen}
+          onClose={() => setIsClearAllAlertsDialogOpen(false)}
+          onConfirm={handleConfirmClearAllAlerts}
+          childName={`${selectedChild.name}'s alerts`}
+          message="This action cannot be undone. This will permanently delete all alerts for"
+        />
+      )}
     </div>
   );
 };
