@@ -112,6 +112,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     } else {
       console.log("Sign up successful, data:", data);
       toast.success("Registration successful! Please check your email to confirm your account.");
+      console.log("Navigating to /login after successful sign up.");
       navigate("/login");
     }
   };
