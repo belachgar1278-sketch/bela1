@@ -5,7 +5,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PlusCircle, User, Trash2, Edit, RefreshCw, Copy } from "lucide-react";
+import { PlusCircle, User, Trash2, Edit, RefreshCw, Copy, Download, QrCode } from "lucide-react";
 import { useChild } from "@/context/ChildContext";
 import EditChildDialog from "@/components/EditChildDialog";
 import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
@@ -67,6 +67,22 @@ const ChildManagement = () => {
   const handleCopyPin = (pin: string, childName: string) => {
     navigator.clipboard.writeText(pin);
     toast.success(`PIN for ${childName} copied to clipboard!`);
+  };
+
+  const handleDownloadAPK = () => {
+    // In a real implementation, this would point to the actual APK file
+    toast.info("APK download would start now. In a real implementation, this would download the child companion app.");
+    // Simulate download
+    const link = document.createElement('a');
+    link.href = '#'; // This would be the actual APK URL
+    link.download = 'child-companion-app.apk';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleShowQRCode = (pin: string, childName: string) => {
+    toast.info(`QR code for ${childName} would be displayed here. PIN: ${pin}`);
   };
 
   return (
@@ -145,6 +161,14 @@ const ChildManagement = () => {
                       >
                         <Copy className="h-4 w-4" />
                       </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={() => handleShowQRCode(child.pin_code, child.name)} 
+                        title="Show QR Code"
+                      >
+                        <QrCode className="h-4 w-4" />
+                      </Button>
                     </div>
                   </div>
                   <div className="flex gap-2">
@@ -177,6 +201,32 @@ const ChildManagement = () => {
               ))}
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <Download className="mr-2 h-5 w-5" /> Download Child Companion App
+          </CardTitle>
+          <CardDescription>
+            Install the companion app on your child's Android device to enable monitoring features.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col items-center gap-4">
+            <p className="text-muted-foreground text-center">
+              Download and install the companion app on your child's Android device. 
+              After installation, open the app and enter the 4-digit PIN shown above for each child.
+            </p>
+            <Button onClick={handleDownloadAPK} className="w-full md:w-auto">
+              <Download className="mr-2 h-4 w-4" /> Download APK for Android
+            </Button>
+            <div className="text-sm text-muted-foreground mt-2">
+              <p>• Requires Android 7.0 or higher</p>
+              <p>• App size: ~15MB</p>
+            </div>
+          </div>
         </CardContent>
       </Card>
 

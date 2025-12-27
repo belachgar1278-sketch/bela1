@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { MapPin, MessageSquare, Image, Smartphone, ShieldAlert, BellRing, PlusCircle } from "lucide-react";
+import { MapPin, MessageSquare, Image, Smartphone, ShieldAlert, BellRing, PlusCircle, Download } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useChild } from "@/context/ChildContext";
 import { useAuth } from "@/context/AuthContext";
@@ -51,6 +51,18 @@ const Index = () => {
     const minutes = Math.floor((seconds % 3600) / 60);
     if (hours > 0) return `${hours}h ${minutes}m`;
     return `${minutes}m`;
+  };
+
+  const handleDownloadAPK = () => {
+    // In a real implementation, this would point to the actual APK file
+    toast.info("APK download would start now. In a real implementation, this would download the child companion app.");
+    // Simulate download
+    const link = document.createElement('a');
+    link.href = '#'; // This would be the actual APK URL
+    link.download = 'child-companion-app.apk';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   if (loadingChildren) {
@@ -153,6 +165,24 @@ const Index = () => {
             <Link to="/safety">
               <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
             </Link>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Download Child App</CardTitle>
+            <Download className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">APK Available</div>
+            <p className="text-xs text-muted-foreground">Install on {selectedChild.name}'s device</p>
+            <Button 
+              variant="default" 
+              className="w-full mt-2" 
+              onClick={handleDownloadAPK}
+            >
+              <Download className="mr-2 h-4 w-4" /> Download APK
+            </Button>
           </CardContent>
         </Card>
       </div>
