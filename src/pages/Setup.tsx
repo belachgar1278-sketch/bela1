@@ -1,15 +1,25 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext"; // Import useAuth
 
 const Setup = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth(); // Get user and authLoading from AuthContext
+
+  // Redirect if user is already logged in and not in the middle of auth loading
+  useEffect(() => {
+    if (!authLoading && user) {
+      console.log("Setup: User already logged in, redirecting to /");
+      navigate("/");
+    }
+  }, [user, authLoading, navigate]);
 
   const handleSetup = async () => {
     setLoading(true);
@@ -61,6 +71,15 @@ const Setup = () => {
       toast.dismiss(toastId); 
     }
   };
+
+  // Only render the setup card if not loading auth and no user is present
+  if (authLoading || user) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <p>Loading authentication...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-background">
