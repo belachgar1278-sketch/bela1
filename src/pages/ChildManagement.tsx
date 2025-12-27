@@ -5,19 +5,20 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PlusCircle, User, Trash2, Edit } from "lucide-react";
+import { PlusCircle, User, Trash2, Edit, RefreshCw } from "lucide-react"; // Import RefreshCw icon
 import { useChild } from "@/context/ChildContext";
 import EditChildDialog from "@/components/EditChildDialog";
-import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog"; // Import DeleteConfirmationDialog
+import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
 
 interface Child {
   id: string;
   name: string;
   age: number;
+  pin_code: string; // Include pin_code in the interface
 }
 
 const ChildManagement = () => {
-  const { children, addChild, deleteChild, editChild, loadingChildren } = useChild();
+  const { children, addChild, deleteChild, editChild, regenerateChildPin, loadingChildren } = useChild();
   const [newChildName, setNewChildName] = useState("");
   const [newChildAge, setNewChildAge] = useState<number | string>("");
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -59,6 +60,10 @@ const ChildManagement = () => {
     editChild(id, name, age);
   };
 
+  const handleRegeneratePin = (childId: string) => {
+    regenerateChildPin(childId);
+  };
+
   if (loadingChildren) {
     return (
       <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
@@ -78,7 +83,7 @@ const ChildManagement = () => {
         <CardHeader>
           <CardTitle className="flex items-center"><PlusCircle className="mr-2 h-5 w-5" /> Add New Child</CardTitle>
           <CardDescription>
-            Enter the details for a new child profile.
+            Enter the details for a new child profile. A 4-digit PIN will be generated for their companion app.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -111,11 +116,11 @@ const ChildManagement = () => {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="mb-6">
         <CardHeader>
           <CardTitle className="flex items-center"><User className="mr-2 h-5 w-5" /> Existing Child Profiles</CardTitle>
           <CardDescription>
-            View and manage the profiles of your children.
+            View and manage the profiles of your children. Use the PIN to connect their companion app.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -126,14 +131,17 @@ const ChildManagement = () => {
               {children.map((child) => (
                 <div key={child.id} className="flex items-center justify-between p-3 border rounded-md">
                   <div>
-                    <p className="font-medium">{child.name}</p>
-                    <p className="text-sm text-muted-foreground">{child.age} years old</p>
+                    <p className="font-medium">{child.name} ({child.age} years old)</p>
+                    <p className="text-sm text-muted-foreground">PIN: <span className="font-semibold text-primary">{child.pin_code}</span></p>
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="outline" size="icon" onClick={() => handleEditClick(child)}>
+                    <Button variant="outline" size="icon" onClick={() => handleRegeneratePin(child.id)} title="Regenerate PIN">
+                      <RefreshCw className="h-4 w-4" />
+                    </Button>
+                    <Button variant="outline" size="icon" onClick={() => handleEditClick(child)} title="Edit Child">
                       <Edit className="h-4 w-4" />
                     </Button>
-                    <Button variant="destructive" size="icon" onClick={() => handleDeleteClick(child)}>
+                    <Button variant="destructive" size="icon" onClick={() => handleDeleteClick(child)} title="Delete Child">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
@@ -141,6 +149,21 @@ const ChildManagement = () => {
               ))}
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Child Companion App Connection</CardTitle>
+          <CardDescription>
+            To connect your child's device, install the companion app and enter the 4-digit PIN displayed above for their profile.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground">
+            The companion app will use this PIN to securely link to your parent dashboard and begin monitoring.
+            Each child has a unique PIN.
+          </p>
         </CardContent>
       </Card>
 

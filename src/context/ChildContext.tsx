@@ -10,6 +10,7 @@ interface Child {
   user_id: string; // Add user_id to link child to parent
   name: string;
   age: number;
+  pin_code: string; // Add pin_code for child app connection
 }
 
 interface ChildContextType {
@@ -18,11 +19,17 @@ interface ChildContextType {
   addChild: (name: string, age: number) => Promise<void>;
   deleteChild: (id: string) => Promise<void>;
   editChild: (id: string, name: string, age: number) => Promise<void>;
+  regenerateChildPin: (id: string) => Promise<void>; // New function for PIN regeneration
   selectChild: (id: string) => void;
   loadingChildren: boolean;
 }
 
 const ChildContext = createContext<ChildContextType | undefined>(undefined);
+
+// Helper function to generate a unique 4-digit PIN
+const generatePin = (): string => {
+  return Math.floor(1000 + Math.random() * 9000).toString();
+};
 
 export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: propChildren }) => {
   const { user, loading: authLoading } = useAuth();
@@ -93,10 +100,33 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       toast.error("You must be logged in to add a child.");
       return;
     }
+
+    let newPin = generatePin();
+    let isPinUnique = false;
+    // Ensure PIN is unique (simple retry logic, could be more robust for high concurrency)
+    while (!isPinUnique) {
+      const { data: existingChild, error } = await supabase
+        .from("children")
+        .select("id")
+        .eq("pin_code", newPin)
+        .single();
+
+      if (error && error.code === 'PGRST116') { // No row found
+        isPinUnique = true;
+      } else if (error) {
+        console.error("Error checking PIN uniqueness:", error);
+        toast.error("Failed to generate unique PIN.");
+        return;
+      } else if (existingChild) {
+        newPin = generatePin(); // Regenerate if PIN exists
+      }
+    }
+
     const newChildData = {
       user_id: user.id,
       name: name.trim(),
       age: age,
+      pin_code: newPin, // Store the generated PIN
     };
     const { data, error } = await supabase
       .from("children")
@@ -108,7 +138,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       toast.error("Failed to add child: " + error.message);
     } else if (data) {
       setChildren((prevChildren) => [...prevChildren, data as Child]);
-      toast.success(`Child ${data.name} added successfully!`);
+      toast.success(`Child ${data.name} added successfully! PIN: ${data.pin_code}`);
       if (!selectedChildId) { // Automatically select if no child was selected before
         setSelectedChildId(data.id);
       }
@@ -147,7 +177,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
     }
     const { data, error } = await supabase
       .from("children")
-      .update({ name: name.trim(), age: age })
+      .update({ name: name.trim(), age: age, updated_at: new Date().toISOString() }) // Add updated_at
       .eq("id", id)
       .eq("user_id", user.id) // Ensure only owner can edit
       .select()
@@ -165,12 +195,58 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
     }
   };
 
+  const regenerateChildPin = async (id: string) => {
+    if (!user) {
+      toast.error("You must be logged in to regenerate a PIN.");
+      return;
+    }
+
+    let newPin = generatePin();
+    let isPinUnique = false;
+    while (!isPinUnique) {
+      const { data: existingChild, error } = await supabase
+        .from("children")
+        .select("id")
+        .eq("pin_code", newPin)
+        .single();
+
+      if (error && error.code === 'PGRST116') { // No row found
+        isPinUnique = true;
+      } else if (error) {
+        console.error("Error checking PIN uniqueness for regeneration:", error);
+        toast.error("Failed to generate unique PIN.");
+        return;
+      } else if (existingChild) {
+        newPin = generatePin();
+      }
+    }
+
+    const { data, error } = await supabase
+      .from("children")
+      .update({ pin_code: newPin, updated_at: new Date().toISOString() }) // Update PIN and updated_at
+      .eq("id", id)
+      .eq("user_id", user.id)
+      .select()
+      .single();
+
+    if (error) {
+      toast.error("Failed to regenerate PIN: " + error.message);
+    } else if (data) {
+      setChildren((prevChildren) =>
+        prevChildren.map((child) =>
+          child.id === id ? (data as Child) : child
+        )
+      );
+      toast.success(`New PIN for ${data.name}: ${data.pin_code}`);
+    }
+  };
+
   const selectChild = (id: string) => {
     setSelectedChildId(id);
   };
 
   return (
-    <ChildContext.Provider value={{ children, selectedChildId, addChild, deleteChild, editChild, selectChild, loadingChildren }}>
+    <ChildContext.Provider value={{ children, selectedChildId, addChild, deleteChild, editChild, regenerateChildPin, selectChild, loadingChildren }}>
       {propChildren}
     </ChildContext.Provider>
   );
