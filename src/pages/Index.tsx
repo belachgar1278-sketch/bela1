@@ -1,93 +1,120 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MapPin, MessageSquare, Image, Smartphone, ShieldAlert, BellRing, PlusCircle } from "lucide-react";
 import { Link } from "react-router-dom";
+import ChildSelector from "@/components/ChildSelector"; // Import the new ChildSelector component
+
+interface Child {
+  id: string;
+  name: string;
+  age: number;
+}
+
+const mockChildren: Child[] = [
+  { id: "1", name: "Sarah", age: 10 },
+  { id: "2", name: "Ahmed", age: 8 },
+  { id: "3", name: "Layla", age: 12 },
+];
 
 const Index = () => {
-  // Placeholder for parent's name
-  const parentName = "Parent"; 
+  const parentName = "Parent";
+  const [selectedChildId, setSelectedChildId] = useState<string | undefined>(mockChildren[0]?.id);
+
+  const selectedChild = mockChildren.find(child => child.id === selectedChildId);
 
   return (
     <div className="container mx-auto p-4">
-      <h1 className="text-3xl font-bold mb-6">Welcome, {parentName}!</h1>
+      <h1 className="text-3xl font-bold mb-4">
+        Welcome, {parentName}! {selectedChild ? `Viewing: ${selectedChild.name}` : "Please select a child."}
+      </h1>
       <p className="text-lg text-muted-foreground mb-8">
-        Here's a quick overview of your child's activity and important alerts.
+        Here's a quick overview of {selectedChild ? `${selectedChild.name}'s` : "your child's"} activity and important alerts.
       </p>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Location Tracking</CardTitle>
-            <MapPin className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">Child is at Home</div>
-            <p className="text-xs text-muted-foreground">Last updated: Just now</p>
-            <Link to="/location">
-              <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
-            </Link>
-          </CardContent>
-        </Card>
+      <ChildSelector
+        children={mockChildren}
+        selectedChildId={selectedChildId}
+        onSelectChild={setSelectedChildId}
+      />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Communication</CardTitle>
-            <MessageSquare className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">WhatsApp (5 messages)</div>
-            <p className="text-xs text-muted-foreground">Most active app today</p>
-            <Link to="/communication">
-              <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
-            </Link>
-          </CardContent>
-        </Card>
+      {selectedChild ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Location Tracking</CardTitle>
+              <MapPin className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{selectedChild.name} is at Home</div>
+              <p className="text-xs text-muted-foreground">Last updated: Just now</p>
+              <Link to="/location">
+                <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
+              </Link>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">App & Screen Time</CardTitle>
-            <Smartphone className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">3h 15m</div>
-            <p className="text-xs text-muted-foreground">Total screen time today</p>
-            <Link to="/screen-time">
-              <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
-            </Link>
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Communication</CardTitle>
+              <MessageSquare className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">WhatsApp (5 messages)</div>
+              <p className="text-xs text-muted-foreground">Most active app today for {selectedChild.name}</p>
+              <Link to="/communication">
+                <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
+              </Link>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Photos & Files</CardTitle>
-            <Image className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">2 new photos</div>
-            <p className="text-xs text-muted-foreground">Added in the last 24 hours</p>
-            <Link to="/files">
-              <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
-            </Link>
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">App & Screen Time</CardTitle>
+              <Smartphone className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">3h 15m</div>
+              <p className="text-xs text-muted-foreground">Total screen time today for {selectedChild.name}</p>
+              <Link to="/screen-time">
+                <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
+              </Link>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Safety & Alerts</CardTitle>
-            <ShieldAlert className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">1 new alert</div>
-            <p className="text-xs text-muted-foreground">New app installed</p>
-            <Link to="/safety">
-              <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Photos & Files</CardTitle>
+              <Image className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">2 new photos</div>
+              <p className="text-xs text-muted-foreground">Added in the last 24 hours by {selectedChild.name}</p>
+              <Link to="/files">
+                <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
+              </Link>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Safety & Alerts</CardTitle>
+              <ShieldAlert className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">1 new alert</div>
+              <p className="text-xs text-muted-foreground">New app installed on {selectedChild.name}'s device</p>
+              <Link to="/safety">
+                <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
+              </Link>
+            </CardContent>
+          </Card>
+        </div>
+      ) : (
+        <p className="text-center text-muted-foreground text-xl mt-10">Please select a child from the dropdown above to view their dashboard.</p>
+      )}
 
       <Card className="mb-8">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -121,7 +148,7 @@ const Index = () => {
           <CardDescription>Add or manage profiles for your children.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Link to="/children"> {/* Link to the new ChildManagement page */}
+          <Link to="/children">
             <Button className="w-full">
               <PlusCircle className="mr-2 h-4 w-4" /> Add New Child
             </Button>
