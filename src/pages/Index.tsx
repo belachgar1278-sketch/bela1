@@ -2,17 +2,22 @@
 
 import React from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { MapPin, MessageSquare, Image, Smartphone, ShieldAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { MapPin, MessageSquare, Image, Smartphone, ShieldAlert, BellRing, PlusCircle } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const Index = () => {
+  // Placeholder for parent's name
+  const parentName = "Parent"; 
+
   return (
     <div className="container mx-auto p-4">
-      <h1 className="text-3xl font-bold mb-6">Dashboard</h1>
+      <h1 className="text-3xl font-bold mb-6">Welcome, {parentName}!</h1>
       <p className="text-lg text-muted-foreground mb-8">
-        Welcome to your personal Parental Control Panel. Here's a quick overview of your child's activity.
+        Here's a quick overview of your child's activity and important alerts.
       </p>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Location Tracking</CardTitle>
@@ -21,6 +26,9 @@ const Index = () => {
           <CardContent>
             <div className="text-2xl font-bold">Child is at Home</div>
             <p className="text-xs text-muted-foreground">Last updated: Just now</p>
+            <Link to="/location">
+              <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
+            </Link>
           </CardContent>
         </Card>
 
@@ -32,6 +40,9 @@ const Index = () => {
           <CardContent>
             <div className="text-2xl font-bold">WhatsApp (5 messages)</div>
             <p className="text-xs text-muted-foreground">Most active app today</p>
+            <Link to="/communication">
+              <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
+            </Link>
           </CardContent>
         </Card>
 
@@ -43,6 +54,9 @@ const Index = () => {
           <CardContent>
             <div className="text-2xl font-bold">3h 15m</div>
             <p className="text-xs text-muted-foreground">Total screen time today</p>
+            <Link to="/screen-time">
+              <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
+            </Link>
           </CardContent>
         </Card>
 
@@ -54,6 +68,9 @@ const Index = () => {
           <CardContent>
             <div className="text-2xl font-bold">2 new photos</div>
             <p className="text-xs text-muted-foreground">Added in the last 24 hours</p>
+            <Link to="/files">
+              <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
+            </Link>
           </CardContent>
         </Card>
 
@@ -65,9 +82,50 @@ const Index = () => {
           <CardContent>
             <div className="text-2xl font-bold">1 new alert</div>
             <p className="text-xs text-muted-foreground">New app installed</p>
+            <Link to="/safety">
+              <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
+            </Link>
           </CardContent>
         </Card>
       </div>
+
+      <Card className="mb-8">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-lg font-semibold">Recent Alerts</CardTitle>
+          <BellRing className="h-5 w-5 text-muted-foreground" />
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-sm">
+              <span>New app "Game X" installed on child's device.</span>
+              <span className="text-muted-foreground text-xs">10 min ago</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span>Child left "School" safe zone.</span>
+              <span className="text-muted-foreground text-xs">2 hours ago</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span>Excessive screen time detected.</span>
+              <span className="text-muted-foreground text-xs">Yesterday</span>
+            </div>
+          </div>
+          <Link to="/safety">
+            <Button variant="outline" className="w-full mt-4">View All Alerts</Button>
+          </Link>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Manage Children</CardTitle>
+          <CardDescription>Add or manage profiles for your children.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button className="w-full">
+            <PlusCircle className="mr-2 h-4 w-4" /> Add New Child
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 };

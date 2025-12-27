@@ -2,12 +2,14 @@
 
 import React from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Image, Video, FileText, Search } from "lucide-react";
 
 const PhotosAndFiles = () => {
   return (
     <div className="container mx-auto p-4">
       <h1 className="text-3xl font-bold mb-6">Photos & Files Supervision</h1>
-      <Card>
+      <Card className="mb-6">
         <CardHeader>
           <CardTitle>View Device Content</CardTitle>
           <CardDescription>
@@ -15,23 +17,47 @@ const PhotosAndFiles = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground">
+          <p className="text-muted-foreground mb-4">
             (Requires Android Companion App integration for full functionality. No forced deletion or background spying.)
           </p>
           <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="h-32 bg-gray-100 dark:bg-gray-800 rounded-md flex items-center justify-center text-muted-foreground">
-              Photo 1
+            <div className="h-32 bg-gray-100 dark:bg-gray-800 rounded-md flex flex-col items-center justify-center text-muted-foreground p-2 text-center">
+              <Image className="h-8 w-8 mb-1" />
+              <span className="text-sm">Photo 1.jpg</span>
             </div>
-            <div className="h-32 bg-gray-100 dark:bg-gray-800 rounded-md flex items-center justify-center text-muted-foreground">
-              Video 1
+            <div className="h-32 bg-gray-100 dark:bg-gray-800 rounded-md flex flex-col items-center justify-center text-muted-foreground p-2 text-center">
+              <Video className="h-8 w-8 mb-1" />
+              <span className="text-sm">Video 1.mp4</span>
             </div>
-            <div className="h-32 bg-gray-100 dark:bg-gray-800 rounded-md flex items-center justify-center text-muted-foreground">
-              File 1
+            <div className="h-32 bg-gray-100 dark:bg-gray-800 rounded-md flex flex-col items-center justify-center text-muted-foreground p-2 text-center">
+              <FileText className="h-8 w-8 mb-1" />
+              <span className="text-sm">Document.pdf</span>
             </div>
-            <div className="h-32 bg-gray-100 dark:bg-gray-800 rounded-md flex items-center justify-center text-muted-foreground">
-              Photo 2
+            <div className="h-32 bg-gray-100 dark:bg-gray-800 rounded-md flex flex-col items-center justify-center text-muted-foreground p-2 text-center">
+              <Image className="h-8 w-8 mb-1" />
+              <span className="text-sm">Photo 2.png</span>
             </div>
           </div>
+          <Button className="w-full mt-4">
+            <Search className="mr-2 h-4 w-4" /> Browse All Files
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Content Review Request</CardTitle>
+          <CardDescription>
+            Request a review of specific content on your child's device.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground mb-4">
+            You can request your child to share specific photos or files for review.
+          </p>
+          <Button variant="outline" className="w-full">
+            Request Content Review
+          </Button>
         </CardContent>
       </Card>
     </div>

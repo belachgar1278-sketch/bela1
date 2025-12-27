@@ -2,29 +2,74 @@
 
 import React from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { MapPin, History, PlusCircle } from "lucide-react";
 
 const LocationTracking = () => {
   return (
     <div className="container mx-auto p-4">
       <h1 className="text-3xl font-bold mb-6">Child Location Tracking</h1>
-      <Card>
+      <Card className="mb-6">
         <CardHeader>
-          <CardTitle>Real-time Location & History</CardTitle>
+          <CardTitle>Real-time Location</CardTitle>
           <CardDescription>
-            This section will display your child's real-time GPS location and location history.
+            View your child's current GPS location on the map.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground">
+          <p className="text-muted-foreground mb-4">
             (Requires Android Companion App integration for full functionality)
           </p>
-          <div className="mt-4 h-64 bg-gray-100 dark:bg-gray-800 rounded-md flex items-center justify-center text-muted-foreground">
-            Map Interface Placeholder
+          <div className="mt-4 h-64 bg-gray-100 dark:bg-gray-800 rounded-md flex items-center justify-center text-muted-foreground text-center p-4">
+            <MapPin className="h-8 w-8 mr-2" /> Map Interface Placeholder: Child is currently at Home.
           </div>
-          <div className="mt-4">
-            <h3 className="text-lg font-semibold">Safe Zones</h3>
-            <p className="text-muted-foreground">Define home, school, and other safe zones here.</p>
+          <Button className="w-full mt-4">
+            <MapPin className="mr-2 h-4 w-4" /> View Live Location
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle>Location History</CardTitle>
+          <CardDescription>
+            Review your child's movements over the last 24 hours or 7 days.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2 text-sm text-muted-foreground">
+            <div className="flex justify-between">
+              <span>10:30 AM - Arrived at School</span>
+              <span>Today</span>
+            </div>
+            <div className="flex justify-between">
+              <span>08:00 AM - Left Home</span>
+              <span>Today</span>
+            </div>
+            <div className="flex justify-between">
+              <span>05:00 PM - Arrived at Park</span>
+              <span>Yesterday</span>
+            </div>
           </div>
+          <Button variant="outline" className="w-full mt-4">
+            <History className="mr-2 h-4 w-4" /> View Full History
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Safe Zones</CardTitle>
+          <CardDescription>Define and manage safe zones like home and school. Get alerts when your child enters or leaves these areas.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ul className="list-disc list-inside text-muted-foreground mb-4">
+            <li>Home (123 Main St) - Active</li>
+            <li>School (456 Oak Ave) - Active</li>
+          </ul>
+          <Button variant="secondary" className="w-full">
+            <PlusCircle className="mr-2 h-4 w-4" /> Manage Safe Zones
+          </Button>
         </CardContent>
       </Card>
     </div>
