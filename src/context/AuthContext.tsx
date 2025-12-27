@@ -1,44 +1,77 @@
 "use client";
 
 import React, { createContext, useState, useContext, useEffect, ReactNode } from "react";
-import { supabase } from "@/integrations/supabase/client"; // Updated import path
+import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
+interface Profile {
+  first_name: string | null;
+  last_name: string | null;
+  avatar_url: string | null;
+}
+
 interface AuthContextType {
   user: User | null;
+  profile: Profile | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string, firstName?: string, lastName?: string) => Promise<void>;
   signOut: () => Promise<void>;
+  updateProfile: (firstName: string, lastName: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+
+  const fetchProfile = async (userId: string) => {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("first_name, last_name, avatar_url")
+      .eq("id", userId)
+      .single();
+
+    if (error && error.code !== 'PGRST116') { // PGRST116 means no rows found, which is fine for new users
+      console.error("Error fetching profile:", error);
+      toast.error("Failed to load user profile.");
+      setProfile(null);
+    } else if (data) {
+      setProfile(data);
+    } else {
+      setProfile(null);
+    }
+  };
 
   useEffect(() => {
     const { data: authListener } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         setUser(session?.user || null);
         setLoading(false);
-        if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
-          navigate("/"); // Redirect to dashboard on sign-in
+
+        if (session?.user) {
+          await fetchProfile(session.user.id);
+          if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+            navigate("/");
+          }
         } else if (event === "SIGNED_OUT") {
-          navigate("/login"); // Redirect to login on sign-out
+          setProfile(null);
+          navigate("/login");
         }
       }
     );
 
-    // Check initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       setUser(session?.user || null);
       setLoading(false);
-      if (!session) {
+      if (session?.user) {
+        await fetchProfile(session.user.id);
+      } else {
         navigate("/login");
       }
     });
@@ -59,15 +92,24 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  const signUp = async (email: string, password: string) => {
+  const signUp = async (email: string, password: string, firstName?: string, lastName?: string) => {
     setLoading(true);
-    const { error } = await supabase.auth.signUp({ email, password });
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          first_name: firstName,
+          last_name: lastName,
+        },
+      },
+    });
     setLoading(false);
     if (error) {
       toast.error(error.message);
     } else {
       toast.success("Registration successful! Please check your email to confirm your account.");
-      navigate("/login"); // Redirect to login after successful registration
+      navigate("/login");
     }
   };
 
@@ -82,8 +124,27 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
+  const updateProfile = async (firstName: string, lastName: string) => {
+    if (!user) {
+      toast.error("You must be logged in to update your profile.");
+      return;
+    }
+    setLoading(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ first_name: firstName, last_name: lastName, updated_at: new Date().toISOString() })
+      .eq("id", user.id);
+    setLoading(false);
+    if (error) {
+      toast.error("Failed to update profile: " + error.message);
+    } else {
+      await fetchProfile(user.id); // Re-fetch profile to update context
+      toast.success("Profile updated successfully!");
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, profile, loading, signIn, signUp, signOut, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );

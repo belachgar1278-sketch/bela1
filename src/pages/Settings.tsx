@@ -1,16 +1,36 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { User, Bell, Lock, Languages, PlusCircle } from "lucide-react";
-import { Link } from "react-router-dom"; // Import Link
-import { useChild } from "@/context/ChildContext"; // Import useChild hook
+import { Link } from "react-router-dom";
+import { useChild } from "@/context/ChildContext";
+import { useAuth } from "@/context/AuthContext";
+import { Input } from "@/components/ui/input";
 
 const Settings = () => {
-  const { children } = useChild(); // Use context to get children
+  const { children } = useChild();
+  const { user, profile, updateProfile, loading: authLoading } = useAuth();
+  const [firstName, setFirstName] = useState(profile?.first_name || "");
+  const [lastName, setLastName] = useState(profile?.last_name || "");
+  const [isEditingName, setIsEditingName] = useState(false);
+
+  useEffect(() => {
+    if (profile) {
+      setFirstName(profile.first_name || "");
+      setLastName(profile.last_name || "");
+    }
+  }, [profile]);
+
+  const handleSaveName = async () => {
+    if (firstName.trim() && lastName.trim()) {
+      await updateProfile(firstName.trim(), lastName.trim());
+      setIsEditingName(false);
+    }
+  };
 
   return (
     <div className="container mx-auto p-4">
@@ -26,11 +46,37 @@ const Settings = () => {
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <Label htmlFor="parent-name">Parent Name</Label>
-            <span id="parent-name" className="text-muted-foreground">John Doe</span>
+            {isEditingName ? (
+              <div className="flex gap-2">
+                <Input
+                  id="first-name-edit"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  className="w-32"
+                />
+                <Input
+                  id="last-name-edit"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  className="w-32"
+                />
+                <Button size="sm" onClick={handleSaveName} disabled={authLoading}>Save</Button>
+                <Button size="sm" variant="outline" onClick={() => setIsEditingName(false)}>Cancel</Button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <span id="parent-name" className="text-muted-foreground">
+                  {profile?.first_name || "N/A"} {profile?.last_name || ""}
+                </span>
+                <Button variant="ghost" size="icon" onClick={() => setIsEditingName(true)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
           </div>
           <div className="flex items-center justify-between">
             <Label htmlFor="parent-email">Email Address</Label>
-            <span id="parent-email" className="text-muted-foreground">john.doe@example.com</span>
+            <span id="parent-email" className="text-muted-foreground">{user?.email || "N/A"}</span>
           </div>
           <Button variant="outline" className="w-full">
             <Lock className="mr-2 h-4 w-4" /> Change Password
@@ -97,7 +143,7 @@ const Settings = () => {
             children.map((child) => (
               <div key={child.id} className="flex items-center justify-between">
                 <Label>{child.name} ({child.age} years old)</Label>
-                <Link to="/children"> {/* Wrap button with Link */}
+                <Link to="/children">
                   <Button variant="outline" size="sm">Manage</Button>
                 </Link>
               </div>

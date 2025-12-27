@@ -1,10 +1,13 @@
 "use client";
 
-import React, { createContext, useState, useContext, ReactNode, useEffect } from "react";
+import React, { createContext, useState, useContext, ReactNode, useEffect, useCallback } from "react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "./AuthContext";
 
 interface Child {
   id: string;
+  user_id: string; // Add user_id to link child to parent
   name: string;
   age: number;
 }
@@ -12,68 +15,139 @@ interface Child {
 interface ChildContextType {
   children: Child[];
   selectedChildId: string | undefined;
-  addChild: (name: string, age: number) => void;
-  deleteChild: (id: string) => void;
-  editChild: (id: string, name: string, age: number) => void; // Added editChild
+  addChild: (name: string, age: number) => Promise<void>;
+  deleteChild: (id: string) => Promise<void>;
+  editChild: (id: string, name: string, age: number) => Promise<void>;
   selectChild: (id: string) => void;
+  loadingChildren: boolean;
 }
 
 const ChildContext = createContext<ChildContextType | undefined>(undefined);
 
 export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: propChildren }) => {
-  const [children, setChildren] = useState<Child[]>(() => {
-    // Initialize from localStorage or with mock data if empty
-    const savedChildren = localStorage.getItem("children");
-    return savedChildren ? JSON.parse(savedChildren) : [
-      { id: "1", name: "Sarah", age: 10 },
-      { id: "2", name: "Ahmed", age: 8 },
-      { id: "3", name: "Layla", age: 12 },
-    ];
-  });
+  const { user, loading: authLoading } = useAuth();
+  const [children, setChildren] = useState<Child[]>([]);
+  const [selectedChildId, setSelectedChildId] = useState<string | undefined>(undefined);
+  const [loadingChildren, setLoadingChildren] = useState(true);
 
-  const [selectedChildId, setSelectedChildId] = useState<string | undefined>(() => {
-    const savedSelectedChildId = localStorage.getItem("selectedChildId");
-    return savedSelectedChildId || children[0]?.id;
-  });
-
-  useEffect(() => {
-    localStorage.setItem("children", JSON.stringify(children));
-    if (selectedChildId && !children.some(child => child.id === selectedChildId)) {
-      // If selected child was deleted, reset selection
-      setSelectedChildId(children[0]?.id);
-    } else if (!selectedChildId && children.length > 0) {
-      // If no child selected but children exist, select the first one
-      setSelectedChildId(children[0]?.id);
+  const fetchChildren = useCallback(async () => {
+    if (!user) {
+      setChildren([]);
+      setLoadingChildren(false);
+      return;
     }
-  }, [children, selectedChildId]);
+
+    setLoadingChildren(true);
+    const { data, error } = await supabase
+      .from("children")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      console.error("Error fetching children:", error);
+      toast.error("Failed to load children.");
+      setChildren([]);
+    } else {
+      setChildren(data as Child[]);
+      // If no child is selected or the selected child was deleted, select the first one
+      const currentSelectedChildExists = data.some(child => child.id === selectedChildId);
+      if (!selectedChildId || !currentSelectedChildExists) {
+        setSelectedChildId(data[0]?.id);
+      }
+    }
+    setLoadingChildren(false);
+  }, [user, selectedChildId]);
 
   useEffect(() => {
-    localStorage.setItem("selectedChildId", selectedChildId || "");
+    if (!authLoading) {
+      fetchChildren();
+    }
+  }, [authLoading, fetchChildren]);
+
+  useEffect(() => {
+    // Persist selectedChildId in localStorage for convenience
+    if (selectedChildId) {
+      localStorage.setItem("selectedChildId", selectedChildId);
+    } else {
+      localStorage.removeItem("selectedChildId");
+    }
   }, [selectedChildId]);
 
-  const addChild = (name: string, age: number) => {
-    const newChild: Child = {
-      id: String(Date.now()),
+  const addChild = async (name: string, age: number) => {
+    if (!user) {
+      toast.error("You must be logged in to add a child.");
+      return;
+    }
+    const newChildData = {
+      user_id: user.id,
       name: name.trim(),
       age: age,
     };
-    setChildren((prevChildren) => [...prevChildren, newChild]);
-    toast.success(`Child ${newChild.name} added successfully!`);
+    const { data, error } = await supabase
+      .from("children")
+      .insert(newChildData)
+      .select()
+      .single();
+
+    if (error) {
+      toast.error("Failed to add child: " + error.message);
+    } else if (data) {
+      setChildren((prevChildren) => [...prevChildren, data as Child]);
+      toast.success(`Child ${data.name} added successfully!`);
+      if (!selectedChildId) { // Automatically select if no child was selected before
+        setSelectedChildId(data.id);
+      }
+    }
   };
 
-  const deleteChild = (id: string) => {
+  const deleteChild = async (id: string) => {
+    if (!user) {
+      toast.error("You must be logged in to delete a child.");
+      return;
+    }
     const childToDelete = children.find(child => child.id === id);
-    setChildren((prevChildren) => prevChildren.filter((child) => child.id !== id));
-    toast.info(`Child ${childToDelete?.name || "Unknown"} removed.`);
+    const { error } = await supabase
+      .from("children")
+      .delete()
+      .eq("id", id)
+      .eq("user_id", user.id); // Ensure only owner can delete
+
+    if (error) {
+      toast.error("Failed to delete child: " + error.message);
+    } else {
+      setChildren((prevChildren) => prevChildren.filter((child) => child.id !== id));
+      toast.info(`Child ${childToDelete?.name || "Unknown"} removed.`);
+      if (selectedChildId === id) {
+        // If the deleted child was selected, reset selection
+        setSelectedChildId(children.filter(child => child.id !== id)[0]?.id);
+      }
+    }
   };
 
-  const editChild = (id: string, name: string, age: number) => {
-    setChildren((prevChildren) =>
-      prevChildren.map((child) =>
-        child.id === id ? { ...child, name: name.trim(), age: age } : child
-      )
-    );
-    toast.success(`Child ${name} updated successfully!`);
+  const editChild = async (id: string, name: string, age: number) => {
+    if (!user) {
+      toast.error("You must be logged in to edit a child.");
+      return;
+    }
+    const { data, error } = await supabase
+      .from("children")
+      .update({ name: name.trim(), age: age })
+      .eq("id", id)
+      .eq("user_id", user.id) // Ensure only owner can edit
+      .select()
+      .single();
+
+    if (error) {
+      toast.error("Failed to update child: " + error.message);
+    } else if (data) {
+      setChildren((prevChildren) =>
+        prevChildren.map((child) =>
+          child.id === id ? (data as Child) : child
+        )
+      );
+      toast.success(`Child ${data.name} updated successfully!`);
+    }
   };
 
   const selectChild = (id: string) => {
@@ -81,7 +155,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
   };
 
   return (
-    <ChildContext.Provider value={{ children, selectedChildId, addChild, deleteChild, editChild, selectChild }}>
+    <ChildContext.Provider value={{ children, selectedChildId, addChild, deleteChild, editChild, selectChild, loadingChildren }}>
       {propChildren}
     </ChildContext.Provider>
   );

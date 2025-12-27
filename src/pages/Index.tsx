@@ -5,13 +5,23 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Button } from "@/components/ui/button";
 import { MapPin, MessageSquare, Image, Smartphone, ShieldAlert, BellRing, PlusCircle } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useChild } from "@/context/ChildContext"; // Import useChild hook
+import { useChild } from "@/context/ChildContext";
+import { useAuth } from "@/context/AuthContext";
 
 const Index = () => {
-  const parentName = "Parent";
-  const { children, selectedChildId } = useChild(); // Use context
+  const { children, selectedChildId, loadingChildren } = useChild();
+  const { profile, loading: authLoading } = useAuth();
   
   const selectedChild = children.find(child => child.id === selectedChildId);
+  const parentName = profile?.first_name || "Parent";
+
+  if (authLoading || loadingChildren) {
+    return (
+      <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
+        Loading dashboard...
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto p-4">
