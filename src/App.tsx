@@ -1,4 +1,3 @@
-import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -15,28 +14,29 @@ import ChildManagement from "./pages/ChildManagement";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import ForgotPassword from "./pages/ForgotPassword"; // Import ForgotPassword
+import ForgotPassword from "./pages/ForgotPassword";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
-import { ChildProvider } from "./context/ChildContext"; // Import ChildProvider here
+import { ChildProvider } from "./context/ChildContext";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <Toaster />
-      <Sonner />
+      <Sonner /> {/* Using Sonner for all toasts */}
       <BrowserRouter>
         <AuthProvider>
           <Routes>
+            {/* Public Routes */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} /> {/* New route for ForgotPassword */}
+            <Route path="/forgot-password" element={<ForgotPassword />} />
             
+            {/* Protected Routes */}
             <Route element={<ProtectedRoute />}>
               <Route path="/" element={
-                <ChildProvider> {/* Wrap Layout with ChildProvider */}
+                <ChildProvider>
                   <Layout />
                 </ChildProvider>
               }>
@@ -50,8 +50,10 @@ const App = () => (
                 <Route path="children" element={<ChildManagement />} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               </Route>
-              <Route path="*" element={<NotFound />} /> {/* This route should also be inside ProtectedRoute */}
             </Route>
+            
+            {/* Catch-all for 404, accessible to all */}
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
       </BrowserRouter>
