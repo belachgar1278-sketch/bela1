@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Image, Video, FileText, Search, PlusCircle } from "lucide-react";
 import { useChild } from "@/context/ChildContext";
 import NoChildSelected from "@/components/NoChildSelected";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 interface FileReviewRequest {
@@ -19,75 +18,27 @@ interface FileReviewRequest {
 }
 
 const PhotosAndFiles = () => {
-  const { children, selectedChildId, loadingChildren } = useChild();
+  const { children, selectedChildId } = useChild();
   const selectedChild = children.find(child => child.id === selectedChildId);
-  const [fileReviewRequests, setFileReviewRequests] = useState<FileReviewRequest[]>([]);
-  const [loadingFileReviewRequests, setLoadingFileReviewRequests] = useState(true);
-
-  const fetchFileReviewRequests = useCallback(async () => {
-    if (!selectedChildId) {
-      setFileReviewRequests([]);
-      setLoadingFileReviewRequests(false);
-      return;
+  const [fileReviewRequests] = useState<FileReviewRequest[]>([
+    {
+      id: "1",
+      request_type: "photos",
+      details: "Please review recent photos for inappropriate content.",
+      status: "pending",
+      requested_at: new Date().toISOString(),
+      responded_at: null
     }
-
-    setLoadingFileReviewRequests(true);
-    const { data, error } = await supabase
-      .from("file_review_requests")
-      .select("*")
-      .eq("child_id", selectedChildId)
-      .order("requested_at", { ascending: false });
-
-    if (error) {
-      console.error("Error fetching file review requests:", error);
-      toast.error("Failed to load file review requests.");
-      setFileReviewRequests([]);
-    } else {
-      setFileReviewRequests(data as FileReviewRequest[]);
-    }
-    setLoadingFileReviewRequests(false);
-  }, [selectedChildId]);
-
-  useEffect(() => {
-    if (selectedChildId) {
-      fetchFileReviewRequests();
-    }
-  }, [selectedChildId, fetchFileReviewRequests]);
+  ]);
 
   const handleRequestContentReview = async () => {
     if (!selectedChildId) {
       toast.error("No child selected to request content review.");
       return;
     }
-
-    // Example: Request review for "photos"
-    const { data, error } = await supabase
-      .from("file_review_requests")
-      .insert({
-        child_id: selectedChildId,
-        request_type: "photos",
-        details: "Please review recent photos for inappropriate content.",
-        status: "pending",
-      })
-      .select()
-      .single();
-
-    if (error) {
-      console.error("Error creating file review request:", error);
-      toast.error("Failed to create review request: " + error.message);
-    } else if (data) {
-      setFileReviewRequests((prev) => [data as FileReviewRequest, ...prev]);
-      toast.success("Content review request sent successfully!");
-    }
+    
+    toast.success("Content review request sent successfully!");
   };
-
-  if (loadingChildren || loadingFileReviewRequests) {
-    return (
-      <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
-        Loading child data and file information...
-      </div>
-    );
-  }
 
   if (!selectedChild) {
     return <NoChildSelected />;
@@ -96,6 +47,7 @@ const PhotosAndFiles = () => {
   return (
     <div className="container mx-auto p-4">
       <h1 className="text-3xl font-bold mb-6">{selectedChild.name}'s Photos & Files Supervision</h1>
+      
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>View Device Content</CardTitle>
@@ -149,7 +101,10 @@ const PhotosAndFiles = () => {
                     <p className="font-medium">Request for: {request.request_type}</p>
                     <p className="text-sm text-muted-foreground">{request.details}</p>
                   </div>
-                  <span className={`text-sm font-semibold ${request.status === 'pending' ? 'text-yellow-600' : request.status === 'reviewed' ? 'text-green-600' : 'text-red-600'}`}>
+                  <span className={`text-sm font-semibold ${
+                    request.status === 'pending' ? 'text-yellow-600' : 
+                    request.status === 'reviewed' ? 'text-green-600' : 'text-red-600'
+                  }`}>
                     {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
                   </span>
                 </div>

@@ -5,21 +5,21 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PlusCircle, User, Trash2, Edit, RefreshCw, Copy } from "lucide-react"; // Import Copy icon
+import { PlusCircle, User, Trash2, Edit, RefreshCw, Copy } from "lucide-react";
 import { useChild } from "@/context/ChildContext";
 import EditChildDialog from "@/components/EditChildDialog";
 import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
-import { toast } from "sonner"; // Import toast for notifications
+import { toast } from "sonner";
 
 interface Child {
   id: string;
   name: string;
   age: number;
-  pin_code: string; // Include pin_code in the interface
+  pin_code: string;
 }
 
 const ChildManagement = () => {
-  const { children, addChild, deleteChild, editChild, regenerateChildPin, loadingChildren } = useChild();
+  const { children, addChild, deleteChild, editChild, regenerateChildPin } = useChild();
   const [newChildName, setNewChildName] = useState("");
   const [newChildAge, setNewChildAge] = useState<number | string>("");
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -69,14 +69,6 @@ const ChildManagement = () => {
     toast.success(`PIN for ${childName} copied to clipboard!`);
   };
 
-  if (loadingChildren) {
-    return (
-      <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
-        Loading child profiles...
-      </div>
-    );
-  }
-
   return (
     <div className="container mx-auto p-4">
       <h1 className="text-3xl font-bold mb-6">Child Management</h1>
@@ -86,7 +78,9 @@ const ChildManagement = () => {
 
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle className="flex items-center"><PlusCircle className="mr-2 h-5 w-5" /> Add New Child</CardTitle>
+          <CardTitle className="flex items-center">
+            <PlusCircle className="mr-2 h-5 w-5" /> Add New Child
+          </CardTitle>
           <CardDescription>
             Enter the details for a new child profile. A 4-digit PIN will be generated for their companion app.
           </CardDescription>
@@ -123,7 +117,9 @@ const ChildManagement = () => {
 
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle className="flex items-center"><User className="mr-2 h-5 w-5" /> Existing Child Profiles</CardTitle>
+          <CardTitle className="flex items-center">
+            <User className="mr-2 h-5 w-5" /> Existing Child Profiles
+          </CardTitle>
           <CardDescription>
             View and manage the profiles of your children. Use the PIN to connect their companion app.
           </CardDescription>
@@ -138,20 +134,42 @@ const ChildManagement = () => {
                   <div>
                     <p className="font-medium">{child.name} ({child.age} years old)</p>
                     <div className="flex items-center gap-2">
-                      <p className="text-sm text-muted-foreground">PIN: <span className="font-semibold text-primary">{child.pin_code}</span></p>
-                      <Button variant="ghost" size="icon" onClick={() => handleCopyPin(child.pin_code, child.name)} title="Copy PIN">
+                      <p className="text-sm text-muted-foreground">
+                        PIN: <span className="font-semibold text-primary">{child.pin_code}</span>
+                      </p>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={() => handleCopyPin(child.pin_code, child.name)} 
+                        title="Copy PIN"
+                      >
                         <Copy className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="outline" size="icon" onClick={() => handleRegeneratePin(child.id)} title="Regenerate PIN">
+                    <Button 
+                      variant="outline" 
+                      size="icon" 
+                      onClick={() => handleRegeneratePin(child.id)} 
+                      title="Regenerate PIN"
+                    >
                       <RefreshCw className="h-4 w-4" />
                     </Button>
-                    <Button variant="outline" size="icon" onClick={() => handleEditClick(child)} title="Edit Child">
+                    <Button 
+                      variant="outline" 
+                      size="icon" 
+                      onClick={() => handleEditClick(child)} 
+                      title="Edit Child"
+                    >
                       <Edit className="h-4 w-4" />
                     </Button>
-                    <Button variant="destructive" size="icon" onClick={() => handleDeleteClick(child)} title="Delete Child">
+                    <Button 
+                      variant="destructive" 
+                      size="icon" 
+                      onClick={() => handleDeleteClick(child)} 
+                      title="Delete Child"
+                    >
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
@@ -171,27 +189,26 @@ const ChildManagement = () => {
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground">
-            The companion app will use this PIN to securely link to your parent dashboard and begin monitoring.
-            Each child has a unique PIN.
+            The companion app will use this PIN to securely link to your parent dashboard and begin monitoring. Each child has a unique PIN.
           </p>
         </CardContent>
       </Card>
 
       {editingChild && (
-        <EditChildDialog
-          isOpen={isEditDialogOpen}
-          onClose={() => setIsEditDialogOpen(false)}
-          child={editingChild}
-          onSave={handleSaveEditedChild}
+        <EditChildDialog 
+          isOpen={isEditDialogOpen} 
+          onClose={() => setIsEditDialogOpen(false)} 
+          child={editingChild} 
+          onSave={handleSaveEditedChild} 
         />
       )}
-
+      
       {childToDelete && (
-        <DeleteConfirmationDialog
-          isOpen={isDeleteDialogOpen}
-          onClose={() => setIsDeleteDialogOpen(false)}
-          onConfirm={handleConfirmDelete}
-          childName={childToDelete.name}
+        <DeleteConfirmationDialog 
+          isOpen={isDeleteDialogOpen} 
+          onClose={() => setIsDeleteDialogOpen(false)} 
+          onConfirm={handleConfirmDelete} 
+          childName={childToDelete.name} 
         />
       )}
     </div>

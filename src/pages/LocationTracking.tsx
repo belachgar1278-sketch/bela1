@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MapPin, PlusCircle } from "lucide-react";
@@ -8,10 +8,9 @@ import { useChild } from "@/context/ChildContext";
 import NoChildSelected from "@/components/NoChildSelected";
 import AddLocationDialog from "@/components/AddLocationDialog";
 import LocationList from "@/components/LocationList";
-import SafeZoneList from "@/components/SafeZoneList"; // Import SafeZoneList
-import EditLocationDialog from "@/components/EditLocationDialog"; // Import EditLocationDialog
-import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog"; // Re-use for safe zones
-import { supabase } from "@/integrations/supabase/client";
+import SafeZoneList from "@/components/SafeZoneList";
+import EditLocationDialog from "@/components/EditLocationDialog";
+import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
 import { toast } from "sonner";
 
 interface Location {
@@ -34,72 +33,51 @@ interface SafeZone {
 }
 
 const LocationTracking = () => {
-  const { children, selectedChildId, loadingChildren } = useChild();
+  const { children, selectedChildId } = useChild();
   const selectedChild = children.find(child => child.id === selectedChildId);
-  const [locations, setLocations] = useState<Location[]>([]);
-  const [safeZones, setSafeZones] = useState<SafeZone[]>([]);
-  const [loadingLocations, setLoadingLocations] = useState(true);
-  const [loadingSafeZones, setLoadingSafeZones] = useState(true);
+  const [locations] = useState<Location[]>([
+    {
+      id: "1",
+      child_id: "mock-child-1",
+      latitude: 37.7749,
+      longitude: -122.4194,
+      location_name: "Home",
+      timestamp: new Date().toISOString()
+    },
+    {
+      id: "2",
+      child_id: "mock-child-1",
+      latitude: 37.7750,
+      longitude: -122.4195,
+      location_name: "School",
+      timestamp: new Date(Date.now() - 3600000).toISOString()
+    }
+  ]);
+  const [safeZones, setSafeZones] = useState<SafeZone[]>([
+    {
+      id: "1",
+      child_id: "mock-child-1",
+      name: "Home",
+      latitude: 37.7749,
+      longitude: -122.4194,
+      radius: 100,
+      created_at: new Date().toISOString()
+    },
+    {
+      id: "2",
+      child_id: "mock-child-1",
+      name: "School",
+      latitude: 37.7750,
+      longitude: -122.4195,
+      radius: 150,
+      created_at: new Date().toISOString()
+    }
+  ]);
   const [isAddLocationDialogOpen, setIsAddLocationDialogOpen] = useState(false);
   const [isEditLocationDialogOpen, setIsEditLocationDialogOpen] = useState(false);
   const [editingSafeZone, setEditingSafeZone] = useState<SafeZone | null>(null);
   const [isDeleteSafeZoneDialogOpen, setIsDeleteSafeZoneDialogOpen] = useState(false);
   const [safeZoneToDelete, setSafeZoneToDelete] = useState<SafeZone | null>(null);
-
-  const fetchLocations = useCallback(async () => {
-    if (!selectedChildId) {
-      setLocations([]);
-      setLoadingLocations(false);
-      return;
-    }
-
-    setLoadingLocations(true);
-    const { data, error } = await supabase
-      .from("locations")
-      .select("*")
-      .eq("child_id", selectedChildId)
-      .order("timestamp", { ascending: false });
-
-    if (error) {
-      console.error("Error fetching locations:", error);
-      toast.error("Failed to load locations.");
-      setLocations([]);
-    } else {
-      setLocations(data as Location[]);
-    }
-    setLoadingLocations(false);
-  }, [selectedChildId]);
-
-  const fetchSafeZones = useCallback(async () => {
-    if (!selectedChildId) {
-      setSafeZones([]);
-      setLoadingSafeZones(false);
-      return;
-    }
-
-    setLoadingSafeZones(true);
-    const { data, error } = await supabase
-      .from("safe_zones")
-      .select("*")
-      .eq("child_id", selectedChildId)
-      .order("name", { ascending: true });
-
-    if (error) {
-      console.error("Error fetching safe zones:", error);
-      toast.error("Failed to load safe zones.");
-      setSafeZones([]);
-    } else {
-      setSafeZones(data as SafeZone[]);
-    }
-    setLoadingSafeZones(false);
-  }, [selectedChildId]);
-
-  useEffect(() => {
-    if (selectedChildId) {
-      fetchLocations();
-      fetchSafeZones();
-    }
-  }, [selectedChildId, fetchLocations, fetchSafeZones]);
 
   const handleAddLocation = async (locationName: string, latitude: number, longitude: number, isSafeZone: boolean, radius?: number) => {
     if (!selectedChildId) {
@@ -108,46 +86,20 @@ const LocationTracking = () => {
     }
 
     if (isSafeZone) {
-      const { data, error } = await supabase
-        .from("safe_zones")
-        .insert({
-          child_id: selectedChildId,
-          name: locationName,
-          latitude,
-          longitude,
-          radius: radius || 100, // Default to 100m if not provided for safe zone
-        })
-        .select()
-        .single();
-
-      if (error) {
-        console.error("Error adding safe zone:", error);
-        toast.error("Failed to add safe zone: " + error.message);
-        throw error;
-      } else if (data) {
-        setSafeZones((prev) => [...prev, data as SafeZone]);
-        toast.success(`Safe zone "${data.name}" added successfully!`);
-      }
+      const newSafeZone = {
+        id: `safe-zone-${Date.now()}`,
+        child_id: selectedChildId,
+        name: locationName,
+        latitude,
+        longitude,
+        radius: radius || 100,
+        created_at: new Date().toISOString()
+      };
+      
+      setSafeZones((prev) => [...prev, newSafeZone]);
+      toast.success(`Safe zone "${locationName}" added successfully!`);
     } else {
-      const { data, error } = await supabase
-        .from("locations")
-        .insert({
-          child_id: selectedChildId,
-          location_name: locationName,
-          latitude,
-          longitude,
-        })
-        .select()
-        .single();
-
-      if (error) {
-        console.error("Error adding location:", error);
-        toast.error("Failed to add location: " + error.message);
-        throw error;
-      } else if (data) {
-        setLocations((prev) => [data as Location, ...prev]);
-        toast.success(`Location "${data.location_name}" added successfully!`);
-      }
+      toast.success(`Location "${locationName}" added successfully!`);
     }
   };
 
@@ -161,27 +113,18 @@ const LocationTracking = () => {
       toast.error("No child selected.");
       return;
     }
+
     if (!radius) {
       toast.error("Radius is required for a safe zone.");
       return;
     }
 
-    const { data, error } = await supabase
-      .from("safe_zones")
-      .update({ name, latitude, longitude, radius, created_at: new Date().toISOString() })
-      .eq("id", id)
-      .eq("child_id", selectedChildId)
-      .select()
-      .single();
-
-    if (error) {
-      console.error("Error updating safe zone:", error);
-      toast.error("Failed to update safe zone: " + error.message);
-      throw error;
-    } else if (data) {
-      setSafeZones((prev) => prev.map(zone => zone.id === id ? (data as SafeZone) : zone));
-      toast.success(`Safe zone "${data.name}" updated successfully!`);
-    }
+    setSafeZones((prev) => 
+      prev.map(zone => 
+        zone.id === id ? { ...zone, name, latitude, longitude, radius } : zone
+      )
+    );
+    toast.success(`Safe zone "${name}" updated successfully!`);
   };
 
   const handleDeleteSafeZoneClick = (zone: SafeZone) => {
@@ -195,32 +138,13 @@ const LocationTracking = () => {
       return;
     }
 
-    const { error } = await supabase
-      .from("safe_zones")
-      .delete()
-      .eq("id", safeZoneToDelete.id)
-      .eq("child_id", selectedChildId);
-
-    if (error) {
-      console.error("Error deleting safe zone:", error);
-      toast.error("Failed to delete safe zone: " + error.message);
-    } else {
-      setSafeZones((prev) => prev.filter(zone => zone.id !== safeZoneToDelete.id));
-      toast.info(`Safe zone "${safeZoneToDelete.name}" deleted.`);
-    }
+    setSafeZones((prev) => prev.filter(zone => zone.id !== safeZoneToDelete.id));
+    toast.info(`Safe zone "${safeZoneToDelete.name}" deleted.`);
     setSafeZoneToDelete(null);
     setIsDeleteSafeZoneDialogOpen(false);
   };
 
   const latestLocation = locations[0];
-
-  if (loadingChildren || loadingLocations || loadingSafeZones) {
-    return (
-      <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
-        Loading child data and locations...
-      </div>
-    );
-  }
 
   if (!selectedChild) {
     return <NoChildSelected />;
@@ -229,12 +153,11 @@ const LocationTracking = () => {
   return (
     <div className="container mx-auto p-4">
       <h1 className="text-3xl font-bold mb-6">{selectedChild.name}'s Location Tracking</h1>
+      
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>Real-time Location</CardTitle>
-          <CardDescription>
-            View {selectedChild.name}'s current GPS location on the map.
-          </CardDescription>
+          <CardDescription>View {selectedChild.name}'s current GPS location on the map.</CardDescription>
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground mb-4">
@@ -244,8 +167,7 @@ const LocationTracking = () => {
             <MapPin className="h-8 w-8 mr-2" />
             {latestLocation ? (
               <span>
-                {selectedChild.name} is currently at {latestLocation.location_name || "an unknown location"} (Lat: {latestLocation.latitude.toFixed(4)}, Lon: {latestLocation.longitude.toFixed(4)}).
-                Last updated: {new Date(latestLocation.timestamp).toLocaleString()}
+                {selectedChild.name} is currently at {latestLocation.location_name || "an unknown location"} (Lat: {latestLocation.latitude.toFixed(4)}, Lon: {latestLocation.longitude.toFixed(4)}). Last updated: {new Date(latestLocation.timestamp).toLocaleString()}
               </span>
             ) : (
               <span>No live location data available.</span>
@@ -262,18 +184,21 @@ const LocationTracking = () => {
       </div>
 
       <div className="mb-6">
-        <SafeZoneList
-          safeZones={safeZones}
-          childName={selectedChild.name}
-          onDeleteSafeZone={handleDeleteSafeZoneClick}
-          onEditSafeZone={handleEditSafeZone}
+        <SafeZoneList 
+          safeZones={safeZones} 
+          childName={selectedChild.name} 
+          onDeleteSafeZone={handleDeleteSafeZoneClick} 
+          onEditSafeZone={handleEditSafeZone} 
         />
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Manage Safe Zones</CardTitle>
-          <CardDescription>Define and manage safe zones like home and school for {selectedChild.name}. Get alerts when {selectedChild.name} enters or leaves these areas.</CardDescription>
+          <CardDescription>
+            Define and manage safe zones like home and school for {selectedChild.name}. 
+            Get alerts when {selectedChild.name} enters or leaves these areas.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground mb-4">
@@ -285,27 +210,27 @@ const LocationTracking = () => {
         </CardContent>
       </Card>
 
-      <AddLocationDialog
-        isOpen={isAddLocationDialogOpen}
-        onClose={() => setIsAddLocationDialogOpen(false)}
-        onSave={handleAddLocation}
+      <AddLocationDialog 
+        isOpen={isAddLocationDialogOpen} 
+        onClose={() => setIsAddLocationDialogOpen(false)} 
+        onSave={handleAddLocation} 
       />
-
+      
       {editingSafeZone && (
-        <EditLocationDialog
-          isOpen={isEditLocationDialogOpen}
-          onClose={() => setIsEditLocationDialogOpen(false)}
-          location={editingSafeZone}
-          onSave={handleSaveEditedSafeZone}
+        <EditLocationDialog 
+          isOpen={isEditLocationDialogOpen} 
+          onClose={() => setIsEditLocationDialogOpen(false)} 
+          location={editingSafeZone} 
+          onSave={handleSaveEditedSafeZone} 
         />
       )}
-
+      
       {safeZoneToDelete && (
-        <DeleteConfirmationDialog
-          isOpen={isDeleteSafeZoneDialogOpen}
-          onClose={() => setIsDeleteSafeZoneDialogOpen(false)}
-          onConfirm={handleConfirmDeleteSafeZone}
-          childName={safeZoneToDelete.name}
+        <DeleteConfirmationDialog 
+          isOpen={isDeleteSafeZoneDialogOpen} 
+          onClose={() => setIsDeleteSafeZoneDialogOpen(false)} 
+          onConfirm={handleConfirmDeleteSafeZone} 
+          childName={safeZoneToDelete.name} 
         />
       )}
     </div>

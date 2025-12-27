@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -11,22 +11,15 @@ import { useChild } from "@/context/ChildContext";
 import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { toast } from "sonner";
 
 const Settings = () => {
   const { children } = useChild();
-  const { user, profile, updateProfile, updateAvatar, loading: authLoading, signOut } = useAuth();
-  const [firstName, setFirstName] = useState(profile?.first_name || "");
-  const [lastName, setLastName] = useState(profile?.last_name || "");
+  const { profile, updateProfile, updateAvatar, signOut } = useAuth();
+  const [firstName, setFirstName] = useState(profile?.first_name || "Demo");
+  const [lastName, setLastName] = useState(profile?.last_name || "Parent");
   const [isEditingName, setIsEditingName] = useState(false);
   const [selectedAvatarFile, setSelectedAvatarFile] = useState<File | null>(null);
-  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
-
-  useEffect(() => {
-    if (profile) {
-      setFirstName(profile.first_name || "");
-      setLastName(profile.last_name || "");
-    }
-  }, [profile]);
 
   const handleSaveName = async () => {
     if (firstName.trim() && lastName.trim()) {
@@ -45,10 +38,8 @@ const Settings = () => {
 
   const handleUploadAvatar = async () => {
     if (selectedAvatarFile) {
-      setIsUploadingAvatar(true);
       await updateAvatar(selectedAvatarFile);
-      setSelectedAvatarFile(null); // Clear selected file after upload
-      setIsUploadingAvatar(false);
+      setSelectedAvatarFile(null);
     }
   };
 
@@ -62,10 +53,10 @@ const Settings = () => {
       
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle className="flex items-center"><User className="mr-2 h-5 w-5" /> Account Settings</CardTitle>
-          <CardDescription>
-            Manage your profile information.
-          </CardDescription>
+          <CardTitle className="flex items-center">
+            <User className="mr-2 h-5 w-5" /> Account Settings
+          </CardTitle>
+          <CardDescription>Manage your profile information.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
@@ -84,8 +75,12 @@ const Settings = () => {
                   onChange={(e) => setLastName(e.target.value)}
                   className="w-32"
                 />
-                <Button size="sm" onClick={handleSaveName} disabled={authLoading}>Save</Button>
-                <Button size="sm" variant="outline" onClick={() => setIsEditingName(false)}>Cancel</Button>
+                <Button size="sm" onClick={handleSaveName}>
+                  Save
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setIsEditingName(false)}>
+                  Cancel
+                </Button>
               </div>
             ) : (
               <div className="flex items-center gap-2">
@@ -98,7 +93,6 @@ const Settings = () => {
               </div>
             )}
           </div>
-          {/* Removed email address display */}
           <Button variant="destructive" className="w-full" onClick={handleResetAccount}>
             Reset Parent Account
           </Button>
@@ -107,16 +101,18 @@ const Settings = () => {
 
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle className="flex items-center"><User className="mr-2 h-5 w-5" /> Profile Picture</CardTitle>
-          <CardDescription>
-            Upload or change your profile picture.
-          </CardDescription>
+          <CardTitle className="flex items-center">
+            <User className="mr-2 h-5 w-5" /> Profile Picture
+          </CardTitle>
+          <CardDescription>Upload or change your profile picture.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-4">
             <Avatar className="h-20 w-20">
               <AvatarImage src={profile?.avatar_url || undefined} alt="User Avatar" />
-              <AvatarFallback className="text-xl">{profile?.first_name ? profile.first_name[0] : "P"}</AvatarFallback>
+              <AvatarFallback className="text-xl">
+                {profile?.first_name ? profile.first_name[0] : "P"}
+              </AvatarFallback>
             </Avatar>
             <div className="grid gap-2 flex-1">
               <Label htmlFor="avatar-upload">Upload new avatar</Label>
@@ -125,13 +121,12 @@ const Settings = () => {
                 type="file"
                 accept="image/*"
                 onChange={handleAvatarChange}
-                disabled={authLoading || isUploadingAvatar}
               />
             </div>
           </div>
           {selectedAvatarFile && (
-            <Button onClick={handleUploadAvatar} className="w-full" disabled={authLoading || isUploadingAvatar}>
-              {isUploadingAvatar ? "Uploading..." : <><Upload className="mr-2 h-4 w-4" /> Upload Avatar</>}
+            <Button onClick={handleUploadAvatar} className="w-full">
+              <Upload className="mr-2 h-4 w-4" /> Upload Avatar
             </Button>
           )}
         </CardContent>
@@ -139,10 +134,10 @@ const Settings = () => {
 
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle className="flex items-center"><Bell className="mr-2 h-5 w-5" /> Notification Preferences</CardTitle>
-          <CardDescription>
-            Control what alerts you receive and how.
-          </CardDescription>
+          <CardTitle className="flex items-center">
+            <Bell className="mr-2 h-5 w-5" /> Notification Preferences
+          </CardTitle>
+          <CardDescription>Control what alerts you receive and how.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
@@ -162,10 +157,10 @@ const Settings = () => {
 
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle className="flex items-center"><Lock className="mr-2 h-5 w-5" /> Security & Privacy</CardTitle>
-          <CardDescription>
-            Manage data security, privacy preferences, and consent.
-          </CardDescription>
+          <CardTitle className="flex items-center">
+            <Lock className="mr-2 h-5 w-5" /> Security & Privacy
+          </CardTitle>
+          <CardDescription>Manage data security, privacy preferences, and consent.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
@@ -184,10 +179,10 @@ const Settings = () => {
 
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle className="flex items-center"><User className="mr-2 h-5 w-5" /> Child Profiles</CardTitle>
-          <CardDescription>
-            Manage profiles for each child connected to your account.
-          </CardDescription>
+          <CardTitle className="flex items-center">
+            <User className="mr-2 h-5 w-5" /> Child Profiles
+          </CardTitle>
+          <CardDescription>Manage profiles for each child connected to your account.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {children.length === 0 ? (
@@ -212,14 +207,18 @@ const Settings = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center"><Languages className="mr-2 h-5 w-5" /> Language</CardTitle>
-          <CardDescription>
-            Select your preferred language for the platform.
-          </CardDescription>
+          <CardTitle className="flex items-center">
+            <Languages className="mr-2 h-5 w-5" /> Language
+          </CardTitle>
+          <CardDescription>Select your preferred language for the platform.</CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground">Arabic-first with English support (localization coming soon).</p>
-          <Button variant="outline" className="w-full mt-4">Change Language</Button>
+          <p className="text-muted-foreground">
+            Arabic-first with English support (localization coming soon).
+          </p>
+          <Button variant="outline" className="w-full mt-4">
+            Change Language
+          </Button>
         </CardContent>
       </Card>
     </div>

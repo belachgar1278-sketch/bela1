@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MessageSquare, Phone, AppWindow, PlusCircle } from "lucide-react";
 import { useChild } from "@/context/ChildContext";
 import NoChildSelected from "@/components/NoChildSelected";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 interface CommunicationLog {
@@ -20,41 +19,28 @@ interface CommunicationLog {
 }
 
 const CommunicationOverview = () => {
-  const { children, selectedChildId, loadingChildren } = useChild();
+  const { children, selectedChildId } = useChild();
   const selectedChild = children.find(child => child.id === selectedChildId);
-  const [communicationLogs, setCommunicationLogs] = useState<CommunicationLog[]>([]);
-  const [loadingCommunicationLogs, setLoadingCommunicationLogs] = useState(true);
-
-  const fetchCommunicationLogs = useCallback(async () => {
-    if (!selectedChildId) {
-      setCommunicationLogs([]);
-      setLoadingCommunicationLogs(false);
-      return;
+  const [communicationLogs] = useState<CommunicationLog[]>([
+    {
+      id: "1",
+      app_name: "WhatsApp",
+      contact_info: "Mom",
+      type: "message",
+      duration_seconds: null,
+      message_count: 5,
+      timestamp: new Date().toISOString()
+    },
+    {
+      id: "2",
+      app_name: "Phone",
+      contact_info: "+1234567890",
+      type: "call",
+      duration_seconds: 300,
+      message_count: null,
+      timestamp: new Date(Date.now() - 3600000).toISOString()
     }
-
-    setLoadingCommunicationLogs(true);
-    const { data, error } = await supabase
-      .from("communication_logs")
-      .select("*")
-      .eq("child_id", selectedChildId)
-      .order("timestamp", { ascending: false })
-      .limit(10); // Show recent 10 logs
-
-    if (error) {
-      console.error("Error fetching communication logs:", error);
-      toast.error("Failed to load communication logs.");
-      setCommunicationLogs([]);
-    } else {
-      setCommunicationLogs(data as CommunicationLog[]);
-    }
-    setLoadingCommunicationLogs(false);
-  }, [selectedChildId]);
-
-  useEffect(() => {
-    if (selectedChildId) {
-      fetchCommunicationLogs();
-    }
-  }, [selectedChildId, fetchCommunicationLogs]);
+  ]);
 
   const formatDuration = (seconds: number | null) => {
     if (seconds === null) return "N/A";
@@ -63,14 +49,6 @@ const CommunicationOverview = () => {
     return `${minutes}m ${remainingSeconds}s`;
   };
 
-  if (loadingChildren || loadingCommunicationLogs) {
-    return (
-      <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
-        Loading child data and communication overview...
-      </div>
-    );
-  }
-
   if (!selectedChild) {
     return <NoChildSelected />;
   }
@@ -78,6 +56,7 @@ const CommunicationOverview = () => {
   return (
     <div className="container mx-auto p-4">
       <h1 className="text-3xl font-bold mb-6">{selectedChild.name}'s Communication Overview</h1>
+      
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>App Usage & Contacts</CardTitle>
@@ -91,7 +70,9 @@ const CommunicationOverview = () => {
           </p>
           <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-gray-100 dark:bg-gray-800 p-4 rounded-md">
-              <h3 className="font-semibold flex items-center mb-2"><AppWindow className="mr-2 h-4 w-4" /> Recent Communication Logs</h3>
+              <h3 className="font-semibold flex items-center mb-2">
+                <AppWindow className="mr-2 h-4 w-4" /> Recent Communication Logs
+              </h3>
               {communicationLogs.length === 0 ? (
                 <p className="text-muted-foreground">No recent communication logs.</p>
               ) : (
@@ -108,7 +89,9 @@ const CommunicationOverview = () => {
               )}
             </div>
             <div className="bg-gray-100 dark:bg-gray-800 p-4 rounded-md">
-              <h3 className="font-semibold flex items-center mb-2"><Phone className="mr-2 h-4 w-4" /> Most Contacted Numbers (Metadata)</h3>
+              <h3 className="font-semibold flex items-center mb-2">
+                <Phone className="mr-2 h-4 w-4" /> Most Contacted Numbers (Metadata)
+              </h3>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
                 <li>+1234567890 (Mom) - 12 times (Mock Data)</li>
                 <li>+1987654321 (Friend A) - 7 times (Mock Data)</li>
