@@ -61,7 +61,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         if (session?.user) {
           console.log("AuthContext: User SIGNED_IN or INITIAL_SESSION with user. Fetching profile...");
           await fetchProfile(session.user.id);
-          // No automatic redirect to "/" on SIGNED_IN here, as Setup page handles initial redirect
+          // If user is signed in and on the setup page, redirect to home
+          if (window.location.pathname === "/setup") {
+            console.log("AuthContext: User signed in, redirecting from /setup to /");
+            navigate("/");
+          }
         } else if (event === "SIGNED_OUT") {
           console.log("AuthContext: User SIGNED_OUT. Clearing profile and redirecting to setup.");
           setProfile(null);
@@ -79,9 +83,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (session?.user) {
         console.log("AuthContext: Initial session found. Fetching profile...");
         await fetchProfile(session.user.id);
+        // If initial session found and on the setup page, redirect to home
+        if (window.location.pathname === "/setup") {
+          console.log("AuthContext: Initial session found, redirecting from /setup to /");
+          navigate("/");
+        }
       } else {
         console.log("AuthContext: No initial session found. Redirecting to setup if not already there.");
-        // If no session and not on the setup page, redirect to setup
         if (window.location.pathname !== "/setup") {
           navigate("/setup");
         }
