@@ -1,0 +1,73 @@
+"use client";
+
+import React from "react";
+import { NavLink } from "react-router-dom";
+import { cn } from "@/lib/utils";
+import { Home, MapPin, MessageSquare, Image, Smartphone, ShieldAlert, Settings } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+
+const navItems = [
+  { name: "Dashboard", icon: Home, path: "/" },
+  { name: "Location Tracking", icon: MapPin, path: "/location" },
+  { name: "Communication", icon: MessageSquare, path: "/communication" },
+  { name: "Photos & Files", icon: Image, path: "/files" },
+  { name: "App & Screen Time", icon: Smartphone, path: "/screen-time" },
+  { name: "Safety & Alerts", icon: ShieldAlert, path: "/safety" },
+  { name: "Settings", icon: Settings, path: "/settings" },
+];
+
+const Sidebar = () => {
+  const isMobile = useIsMobile();
+
+  const renderNavLinks = () => (
+    <nav className="flex flex-col space-y-2 p-4">
+      {navItems.map((item) => (
+        <NavLink
+          key={item.name}
+          to={item.path}
+          className={({ isActive }) =>
+            cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground transition-all hover:text-sidebar-primary",
+              isActive && "bg-sidebar-accent text-sidebar-primary",
+            )
+          }
+        >
+          <item.icon className="h-5 w-5" />
+          {item.name}
+        </NavLink>
+      ))}
+    </nav>
+  );
+
+  if (isMobile) {
+    return (
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button variant="ghost" size="icon" className="md:hidden absolute top-4 left-4 z-50">
+            <Home className="h-5 w-5" />
+            <span className="sr-only">Toggle navigation</span>
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="left" className="flex flex-col bg-sidebar-background text-sidebar-foreground">
+          <h2 className="text-xl font-semibold p-4 border-b border-sidebar-border">Parental Control</h2>
+          {renderNavLinks()}
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+  return (
+    <div className="hidden md:flex flex-col h-full border-r bg-sidebar-background text-sidebar-foreground min-w-[240px]">
+      <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
+        <h2 className="text-xl font-semibold">Parental Control</h2>
+      </div>
+      <div className="flex-1 overflow-auto py-2">
+        {renderNavLinks()}
+      </div>
+    </div>
+  );
+};
+
+export default Sidebar;
