@@ -7,6 +7,7 @@ import { Home, MapPin, MessageSquare, Image, Smartphone, ShieldAlert, Settings }
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle"; // Import ThemeToggle
 
 const navItems = [
   { name: "Dashboard", icon: Home, path: "/" },
@@ -51,7 +52,10 @@ const Sidebar = () => {
           </Button>
         </SheetTrigger>
         <SheetContent side="left" className="flex flex-col bg-sidebar-background text-sidebar-foreground">
-          <h2 className="text-xl font-semibold p-4 border-b border-sidebar-border">Parental Control</h2>
+          <div className="flex items-center justify-between p-4 border-b border-sidebar-border">
+            <h2 className="text-xl font-semibold">Parental Control</h2>
+            <ThemeToggle /> {/* Theme toggle in mobile sidebar */}
+          </div>
           {renderNavLinks()}
         </SheetContent>
       </Sheet>
@@ -60,8 +64,9 @@ const Sidebar = () => {
 
   return (
     <div className="hidden md:flex flex-col h-full border-r bg-sidebar-background text-sidebar-foreground min-w-[240px]">
-      <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
+      <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6 justify-between">
         <h2 className="text-xl font-semibold">Parental Control</h2>
+        <ThemeToggle /> {/* Theme toggle in desktop sidebar */}
       </div>
       <div className="flex-1 overflow-auto py-2">
         {renderNavLinks()}
