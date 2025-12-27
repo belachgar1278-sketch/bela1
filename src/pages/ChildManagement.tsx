@@ -5,13 +5,22 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PlusCircle, User, Trash2 } from "lucide-react";
+import { PlusCircle, User, Trash2, Edit } from "lucide-react"; // Import Edit icon
 import { useChild } from "@/context/ChildContext"; // Import useChild hook
+import EditChildDialog from "@/components/EditChildDialog"; // Import EditChildDialog
+
+interface Child {
+  id: string;
+  name: string;
+  age: number;
+}
 
 const ChildManagement = () => {
-  const { children, addChild, deleteChild } = useChild(); // Use context
+  const { children, addChild, deleteChild, editChild } = useChild(); // Use context
   const [newChildName, setNewChildName] = useState("");
   const [newChildAge, setNewChildAge] = useState<number | string>("");
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [editingChild, setEditingChild] = useState<Child | null>(null);
 
   const handleAddChild = (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,13 +29,22 @@ const ChildManagement = () => {
       setNewChildName("");
       setNewChildAge("");
     } else {
-      // toast.error is handled by the context now, but we can still show a local error for invalid input
       // For now, the context handles the success toast.
+      // We could add a local error toast here for invalid input if needed.
     }
   };
 
-  const handleDeleteChild = (id: string, name: string) => {
+  const handleDeleteChild = (id: string) => {
     deleteChild(id); // Use context's deleteChild
+  };
+
+  const handleEditClick = (child: Child) => {
+    setEditingChild(child);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleSaveEditedChild = (id: string, name: string, age: number) => {
+    editChild(id, name, age);
   };
 
   return (
@@ -91,15 +109,29 @@ const ChildManagement = () => {
                     <p className="font-medium">{child.name}</p>
                     <p className="text-sm text-muted-foreground">{child.age} years old</p>
                   </div>
-                  <Button variant="destructive" size="icon" onClick={() => handleDeleteChild(child.id, child.name)}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="icon" onClick={() => handleEditClick(child)}>
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    <Button variant="destructive" size="icon" onClick={() => handleDeleteChild(child.id)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>
           )}
         </CardContent>
       </Card>
+
+      {editingChild && (
+        <EditChildDialog
+          isOpen={isEditDialogOpen}
+          onClose={() => setIsEditDialogOpen(false)}
+          child={editingChild}
+          onSave={handleSaveEditedChild}
+        />
+      )}
     </div>
   );
 };

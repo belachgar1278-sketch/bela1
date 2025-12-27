@@ -14,6 +14,7 @@ interface ChildContextType {
   selectedChildId: string | undefined;
   addChild: (name: string, age: number) => void;
   deleteChild: (id: string) => void;
+  editChild: (id: string, name: string, age: number) => void; // Added editChild
   selectChild: (id: string) => void;
 }
 
@@ -66,12 +67,21 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
     toast.info(`Child ${childToDelete?.name || "Unknown"} removed.`);
   };
 
+  const editChild = (id: string, name: string, age: number) => {
+    setChildren((prevChildren) =>
+      prevChildren.map((child) =>
+        child.id === id ? { ...child, name: name.trim(), age: age } : child
+      )
+    );
+    toast.success(`Child ${name} updated successfully!`);
+  };
+
   const selectChild = (id: string) => {
     setSelectedChildId(id);
   };
 
   return (
-    <ChildContext.Provider value={{ children, selectedChildId, addChild, deleteChild, selectChild }}>
+    <ChildContext.Provider value={{ children, selectedChildId, addChild, deleteChild, editChild, selectChild }}>
       {propChildren}
     </ChildContext.Provider>
   );
