@@ -5,9 +5,10 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PlusCircle, User, Trash2, Edit } from "lucide-react"; // Import Edit icon
-import { useChild } from "@/context/ChildContext"; // Import useChild hook
-import EditChildDialog from "@/components/EditChildDialog"; // Import EditChildDialog
+import { PlusCircle, User, Trash2, Edit } from "lucide-react";
+import { useChild } from "@/context/ChildContext";
+import EditChildDialog from "@/components/EditChildDialog";
+import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog"; // Import DeleteConfirmationDialog
 
 interface Child {
   id: string;
@@ -16,16 +17,18 @@ interface Child {
 }
 
 const ChildManagement = () => {
-  const { children, addChild, deleteChild, editChild } = useChild(); // Use context
+  const { children, addChild, deleteChild, editChild } = useChild();
   const [newChildName, setNewChildName] = useState("");
   const [newChildAge, setNewChildAge] = useState<number | string>("");
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingChild, setEditingChild] = useState<Child | null>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [childToDelete, setChildToDelete] = useState<Child | null>(null);
 
   const handleAddChild = (e: React.FormEvent) => {
     e.preventDefault();
     if (newChildName.trim() && newChildAge && Number(newChildAge) > 0) {
-      addChild(newChildName.trim(), Number(newChildAge)); // Use context's addChild
+      addChild(newChildName.trim(), Number(newChildAge));
       setNewChildName("");
       setNewChildAge("");
     } else {
@@ -34,8 +37,17 @@ const ChildManagement = () => {
     }
   };
 
-  const handleDeleteChild = (id: string) => {
-    deleteChild(id); // Use context's deleteChild
+  const handleConfirmDelete = () => {
+    if (childToDelete) {
+      deleteChild(childToDelete.id);
+      setChildToDelete(null);
+      setIsDeleteDialogOpen(false);
+    }
+  };
+
+  const handleDeleteClick = (child: Child) => {
+    setChildToDelete(child);
+    setIsDeleteDialogOpen(true);
   };
 
   const handleEditClick = (child: Child) => {
@@ -113,7 +125,7 @@ const ChildManagement = () => {
                     <Button variant="outline" size="icon" onClick={() => handleEditClick(child)}>
                       <Edit className="h-4 w-4" />
                     </Button>
-                    <Button variant="destructive" size="icon" onClick={() => handleDeleteChild(child.id)}>
+                    <Button variant="destructive" size="icon" onClick={() => handleDeleteClick(child)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
@@ -130,6 +142,15 @@ const ChildManagement = () => {
           onClose={() => setIsEditDialogOpen(false)}
           child={editingChild}
           onSave={handleSaveEditedChild}
+        />
+      )}
+
+      {childToDelete && (
+        <DeleteConfirmationDialog
+          isOpen={isDeleteDialogOpen}
+          onClose={() => setIsDeleteDialogOpen(false)}
+          onConfirm={handleConfirmDelete}
+          childName={childToDelete.name}
         />
       )}
     </div>
