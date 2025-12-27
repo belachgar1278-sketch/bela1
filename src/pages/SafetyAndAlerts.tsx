@@ -4,8 +4,8 @@ import React from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { BellRing, AlertTriangle, MapPin, Smartphone, XCircle, PlusCircle } from "lucide-react";
-import { useChild } from "@/context/ChildContext"; // Import useChild hook
-import { Link } from "react-router-dom";
+import { useChild } from "@/context/ChildContext";
+import NoChildSelected from "@/components/NoChildSelected"; // Import NoChildSelected
 
 const SafetyAndAlerts = () => {
   const { children, selectedChildId, loadingChildren } = useChild();
@@ -20,16 +20,7 @@ const SafetyAndAlerts = () => {
   }
 
   if (!selectedChild) {
-    return (
-      <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
-        <p className="mb-4">Please select a child from the dropdown above or add a new child to view safety and alerts.</p>
-        <Link to="/children">
-          <Button>
-            <PlusCircle className="mr-2 h-4 w-4" /> Add New Child
-          </Button>
-        </Link>
-      </div>
-    );
+    return <NoChildSelected />;
   }
 
   return (

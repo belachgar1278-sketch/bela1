@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Clock, Ban, ListChecks, PlusCircle } from "lucide-react";
-import { useChild } from "@/context/ChildContext"; // Import useChild hook
-import { Link } from "react-router-dom";
+import { useChild } from "@/context/ChildContext";
+import NoChildSelected from "@/components/NoChildSelected"; // Import NoChildSelected
 
 const AppAndScreenTime = () => {
   const { children, selectedChildId, loadingChildren } = useChild();
@@ -22,16 +22,7 @@ const AppAndScreenTime = () => {
   }
 
   if (!selectedChild) {
-    return (
-      <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
-        <p className="mb-4">Please select a child from the dropdown above or add a new child to view app and screen time.</p>
-        <Link to="/children">
-          <Button>
-            <PlusCircle className="mr-2 h-4 w-4" /> Add New Child
-          </Button>
-        </Link>
-      </div>
-    );
+    return <NoChildSelected />;
   }
 
   return (
