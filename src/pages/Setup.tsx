@@ -24,7 +24,8 @@ const Setup = () => {
         email: randomEmail,
         password: randomPassword,
         options: {
-          emailRedirectTo: null, // Explicitly disable email redirection/confirmation
+          emailRedirectTo: null,
+          disable_email_confirmation: true, // This is the crucial fix
         },
       });
 
