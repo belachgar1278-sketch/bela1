@@ -7,8 +7,11 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { User, Bell, Lock, Languages, PlusCircle } from "lucide-react";
 import { Link } from "react-router-dom"; // Import Link
+import { useChild } from "@/context/ChildContext"; // Import useChild hook
 
 const Settings = () => {
+  const { children } = useChild(); // Use context to get children
+
   return (
     <div className="container mx-auto p-4">
       <h1 className="text-3xl font-bold mb-6">Settings</h1>
@@ -19,7 +22,7 @@ const Settings = () => {
           <CardDescription>
             Manage your profile information and security.
           </CardDescription>
-        </CardHeader> {/* Corrected: Removed extra </CardDescription> */}
+        </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <Label htmlFor="parent-name">Parent Name</Label>
@@ -88,15 +91,17 @@ const Settings = () => {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
-            <Label>Child 1: Sarah</Label>
-            <Button variant="outline" size="sm">Manage</Button>
-          </div>
-          <div className="flex items-center justify-between">
-            <Label>Child 2: Ahmed</Label>
-            <Button variant="outline" size="sm">Manage</Button>
-          </div>
-          <Link to="/children"> {/* Link to the new ChildManagement page */}
+          {children.length === 0 ? (
+            <p className="text-muted-foreground text-center">No child profiles added yet.</p>
+          ) : (
+            children.map((child) => (
+              <div key={child.id} className="flex items-center justify-between">
+                <Label>{child.name} ({child.age} years old)</Label>
+                <Button variant="outline" size="sm">Manage</Button>
+              </div>
+            ))
+          )}
+          <Link to="/children">
             <Button className="w-full">
               <PlusCircle className="mr-2 h-4 w-4" /> Add New Child Profile
             </Button>
