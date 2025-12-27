@@ -74,9 +74,7 @@ const Setup = () => {
           <Button onClick={handleSetup} className="w-full" disabled={loading}>
             {loading ? "Setting up..." : "Start My Dashboard"}
           </Button>
-          <p className="mt-4 text-sm text-muted-foreground">
-            This will create a secure, personal account for you.
-          </p>
+          {/* Removed the paragraph about creating a secure, personal account */}
         </CardContent>
       </Card>
     </div>
