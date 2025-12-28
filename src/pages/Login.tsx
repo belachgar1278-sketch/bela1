@@ -12,17 +12,17 @@ import { useAuth } from "@/context/AuthContext";
 
 const Login = () => {
   const [pin, setPin] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loadingLocal, setLoadingLocal] = useState(false); // Renamed to avoid conflict with authLoading
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth(); // Global auth loading state
 
   const handleLogin = async () => {
-    if (pin !== "123456") { // Fixed PIN for parent login
+    if (pin !== "123456") {
       toast.error("Invalid PIN. Please try again.");
       return;
     }
 
-    setLoading(true);
+    setLoadingLocal(true);
     const toastId = toast.loading("Logging in...", {
       id: "login-toast"
     });
@@ -30,7 +30,7 @@ const Login = () => {
     try {
       console.log("Attempting to invoke authenticate-fixed-parent edge function...");
       const { data, error } = await supabase.functions.invoke('authenticate-fixed-parent', {
-        body: { pin_code: pin }, // Pass the PIN to the edge function
+        body: { pin_code: pin },
       });
 
       if (error) {
@@ -56,21 +56,11 @@ const Login = () => {
         throw new Error(`Failed to set session: ${setSessionError.message}`);
       }
       
-      // Give AuthContext a moment to update its state
-      await new Promise(resolve => setTimeout(resolve, 100)); 
-
-      // Verify if user is now authenticated
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
-      if (currentUser) {
-        console.log("User successfully authenticated and session set.");
-        toast.success("Login successful! Welcome.", {
-          id: toastId
-        });
-        navigate("/");
-      } else {
-        console.error("Session set, but user is still null after check.");
-        throw new Error("Authentication failed after session set. Please try again.");
-      }
+      // The AuthContext's onAuthStateChange listener will now handle updating the global user/loading state
+      // and trigger the redirect via the useEffect below.
+      toast.success("Login successful! Welcome.", {
+        id: toastId
+      });
 
     } catch (error: any) {
       console.error("Login process failed:", error);
@@ -78,15 +68,21 @@ const Login = () => {
         id: toastId
       });
     } finally {
-      setLoading(false);
+      setLoadingLocal(false);
     }
   };
 
-  // If user is already logged in, redirect to dashboard
+  // If user is already logged in and authLoading is false, redirect to dashboard
   useEffect(() => {
     if (user && !authLoading) {
-      console.log("User already authenticated, redirecting to dashboard.");
+      console.log("User authenticated and auth loading complete, redirecting to dashboard.");
       navigate("/");
+    } else if (!user && !authLoading) {
+      // If authLoading is false but no user, ensure we are on the login page
+      // This handles cases where initial session check fails or user signs out
+      if (window.location.pathname !== "/login") {
+        navigate("/login");
+      }
     }
   }, [user, authLoading, navigate]);
 
@@ -110,11 +106,11 @@ const Login = () => {
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
                 required
-                disabled={loading}
+                disabled={loadingLocal}
               />
             </div>
-            <Button onClick={handleLogin} className="w-full" disabled={loading}>
-              {loading ? "Logging in..." : "Login"}
+            <Button onClick={handleLogin} className="w-full" disabled={loadingLocal}>
+              {loadingLocal ? "Logging in..." : "Login"}
             </Button>
           </div>
         </CardContent>

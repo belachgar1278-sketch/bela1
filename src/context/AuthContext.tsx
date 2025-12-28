@@ -10,7 +10,7 @@ interface Profile {
   first_name: string | null;
   last_name: string | null;
   avatar_url: string | null;
-  parent_pin?: string | null; // Add parent_pin to profile interface
+  parent_pin?: string | null;
 }
 
 interface AuthContextType {
@@ -34,7 +34,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const fetchProfile = useCallback(async (userId: string) => {
     const { data, error } = await supabase
       .from('profiles')
-      .select('first_name, last_name, avatar_url, parent_pin') // Select parent_pin
+      .select('first_name, last_name, avatar_url, parent_pin')
       .eq('id', userId)
       .single();
 
@@ -52,15 +52,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         console.log("AuthContext: Auth state change event:", event, "Session:", currentSession);
         setSession(currentSession);
         setUser(currentSession?.user || null);
-        setLoading(false); // This should eventually set loading to false
-        console.log("AuthContext: setLoading(false) from onAuthStateChange. User ID:", currentSession?.user?.id);
+        // setLoading(false); // Moved this to after profile fetch
 
         if (currentSession?.user) {
           await fetchProfile(currentSession.user.id);
+          setLoading(false); // Set loading to false AFTER profile fetch
         } else {
           setProfile(null);
+          setLoading(false); // Also set to false if no user
           if (event === 'SIGNED_OUT') {
-            navigate("/login"); // Redirect to /login on sign out
+            navigate("/login");
           }
         }
       }
@@ -68,22 +69,23 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     // Check initial session
     supabase.auth.getSession()
-      .then(({ data: { session: initialSession } }) => {
+      .then(async ({ data: { session: initialSession } }) => {
         setSession(initialSession);
         setUser(initialSession?.user || null);
-        setLoading(false); // This should also set loading to false
-        console.log("AuthContext: setLoading(false) from initial getSession. User ID:", initialSession?.user?.id);
+        // setLoading(false); // Moved this to after profile fetch
         if (initialSession?.user) {
-          fetchProfile(initialSession.user.id);
+          await fetchProfile(initialSession.user.id);
+          setLoading(false); // Set loading to false AFTER profile fetch
         } else {
-          navigate("/login"); // Redirect to /login if no initial session
+          setLoading(false); // Also set to false if no initial user
+          navigate("/login");
         }
       })
       .catch((error) => {
         console.error("AuthContext: Error getting initial session:", error);
         toast.error("Failed to connect to authentication service. Please check your network connection.");
         setLoading(false); // Ensure loading state is cleared even on error
-        navigate("/login"); // Redirect to login on connection error
+        navigate("/login");
       });
 
     return () => {
@@ -99,7 +101,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       toast.error("Failed to sign out: " + error.message);
     } else {
       toast.info("Signed out successfully.");
-      navigate("/login"); // Redirect to /login on sign out
+      navigate("/login");
     }
   };
 
