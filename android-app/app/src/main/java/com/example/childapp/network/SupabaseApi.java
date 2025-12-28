@@ -17,7 +17,7 @@ public interface SupabaseApi {
         @Body List<LocationEntity> locations
     );
 
-    @POST("rest/v1/app_usage")
+    @POST("rest/v1/screen_time_logs") // Changed table name to screen_time_logs
     Call<Void> uploadAppUsages(
         @Header("apikey") String apiKey,
         @Header("Authorization") String authHeader,

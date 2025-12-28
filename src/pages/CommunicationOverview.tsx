@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MessageSquare, Phone, AppWindow, PlusCircle } from "lucide-react";
 import { useChild } from "@/context/ChildContext";
 import NoChildSelected from "@/components/NoChildSelected";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 interface CommunicationLog {
   id: string;
@@ -21,9 +22,36 @@ interface CommunicationLog {
 const CommunicationOverview = () => {
   const { children, selectedChildId } = useChild();
   const selectedChild = children.find(child => child.id === selectedChildId);
-  // Removed mock data for communication logs.
-  // These will be fetched from Supabase in a later step.
-  const [communicationLogs] = useState<CommunicationLog[]>([]);
+  const [communicationLogs, setCommunicationLogs] = useState<CommunicationLog[]>([]);
+  const [loadingCommunicationLogs, setLoadingCommunicationLogs] = useState(true);
+
+  const fetchCommunicationLogs = useCallback(async () => {
+    if (!selectedChildId) {
+      setCommunicationLogs([]);
+      setLoadingCommunicationLogs(false);
+      return;
+    }
+    setLoadingCommunicationLogs(true);
+    const { data, error } = await supabase
+      .from('communication_logs')
+      .select('*')
+      .eq('child_id', selectedChildId)
+      .order('timestamp', { ascending: false })
+      .limit(10); // Fetch latest 10 logs
+
+    if (error) {
+      console.error("Error fetching communication logs:", error);
+      toast.error("Failed to load communication logs.");
+      setCommunicationLogs([]);
+    } else {
+      setCommunicationLogs(data as CommunicationLog[]);
+    }
+    setLoadingCommunicationLogs(false);
+  }, [selectedChildId]);
+
+  useEffect(() => {
+    fetchCommunicationLogs();
+  }, [fetchCommunicationLogs]);
 
   const formatDuration = (seconds: number | null) => {
     if (seconds === null) return "N/A";
@@ -56,7 +84,9 @@ const CommunicationOverview = () => {
               <h3 className="font-semibold flex items-center mb-2">
                 <AppWindow className="mr-2 h-4 w-4" /> Recent Communication Logs
               </h3>
-              {communicationLogs.length === 0 ? (
+              {loadingCommunicationLogs ? (
+                <p className="text-muted-foreground">Loading communication logs...</p>
+              ) : communicationLogs.length === 0 ? (
                 <p className="text-muted-foreground">No recent communication logs.</p>
               ) : (
                 <ul className="list-disc list-inside text-muted-foreground space-y-1">

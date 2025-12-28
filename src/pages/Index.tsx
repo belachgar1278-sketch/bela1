@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MapPin, MessageSquare, Image, Smartphone, ShieldAlert, BellRing, PlusCircle, Download } from "lucide-react";
@@ -9,6 +9,7 @@ import { useChild } from "@/context/ChildContext";
 import { useAuth } from "@/context/AuthContext";
 import NoChildSelected from "@/components/NoChildSelected";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Alert {
   id: string;
@@ -18,20 +19,105 @@ interface Alert {
   created_at: string;
 }
 
-interface AppUsage {
+interface AppUsageLog {
   app_name: string;
   usage_duration_seconds: number;
+}
+
+interface Location {
+  id: string;
+  location_name: string | null;
+  latitude: number;
+  longitude: number;
+  timestamp: string;
 }
 
 const Index = () => {
   const { children, selectedChildId, loadingChildren } = useChild();
   const { profile } = useAuth();
-  // Removed mock data for recent alerts and total screen time.
-  // These will be fetched from Supabase in a later step.
-  const [recentAlerts] = useState<Alert[]>([]);
-  const [totalScreenTimeToday] = useState(0); 
+  const [recentAlerts, setRecentAlerts] = useState<Alert[]>([]);
+  const [totalScreenTimeToday, setTotalScreenTimeToday] = useState(0); 
+  const [latestLocation, setLatestLocation] = useState<Location | null>(null);
+  const [mostActiveApp, setMostActiveApp] = useState<{ app_name: string; count: number } | null>(null);
+  const [newPhotosCount, setNewPhotosCount] = useState(0); // Placeholder for now
   const selectedChild = children.find(child => child.id === selectedChildId);
   const parentName = profile?.first_name || "Parent";
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
+  const fetchDashboardData = useCallback(async () => {
+    if (!selectedChildId) {
+      setRecentAlerts([]);
+      setTotalScreenTimeToday(0);
+      setLatestLocation(null);
+      setMostActiveApp(null);
+      setNewPhotosCount(0);
+      return;
+    }
+
+    // Fetch Recent Alerts
+    const { data: alertsData, error: alertsError } = await supabase
+      .from('alerts')
+      .select('*')
+      .eq('child_id', selectedChildId)
+      .order('created_at', { ascending: false })
+      .limit(3);
+    if (alertsError) {
+      console.error("Error fetching recent alerts:", alertsError);
+    } else {
+      setRecentAlerts(alertsData || []);
+    }
+
+    // Fetch Total Screen Time Today
+    const { data: screenTimeData, error: screenTimeError } = await supabase
+      .from('screen_time_logs')
+      .select('usage_duration_seconds, app_name')
+      .eq('child_id', selectedChildId)
+      .gte('created_at', today.toISOString())
+      .lt('created_at', tomorrow.toISOString());
+    if (screenTimeError) {
+      console.error("Error fetching screen time:", screenTimeError);
+    } else {
+      const totalDuration = screenTimeData?.reduce((sum, log) => sum + log.usage_duration_seconds, 0) || 0;
+      setTotalScreenTimeToday(totalDuration);
+
+      // Calculate most active app
+      const appUsageCounts: { [key: string]: number } = {};
+      screenTimeData?.forEach(log => {
+        appUsageCounts[log.app_name] = (appUsageCounts[log.app_name] || 0) + 1;
+      });
+      let mostActive: { app_name: string; count: number } | null = null;
+      for (const app_name in appUsageCounts) {
+        if (!mostActive || appUsageCounts[app_name] > mostActive.count) {
+          mostActive = { app_name, count: appUsageCounts[app_name] };
+        }
+      }
+      setMostActiveApp(mostActive);
+    }
+
+    // Fetch Latest Location
+    const { data: locationData, error: locationError } = await supabase
+      .from('locations')
+      .select('*')
+      .eq('child_id', selectedChildId)
+      .order('timestamp', { ascending: false })
+      .limit(1);
+    if (locationError) {
+      console.error("Error fetching latest location:", locationError);
+    } else {
+      setLatestLocation(locationData?.[0] || null);
+    }
+
+    // Placeholder for new photos count (requires companion app integration)
+    setNewPhotosCount(0); // For now, always 0 until actual integration
+  }, [selectedChildId, profile]);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
 
   const formatDuration = (seconds: number) => {
     const hours = Math.floor(seconds / 3600);
@@ -84,8 +170,12 @@ const Index = () => {
             <MapPin className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{selectedChild.name} is at Home</div>
-            <p className="text-xs text-muted-foreground">Last updated: Just now (Mock)</p>
+            <div className="text-2xl font-bold">
+              {latestLocation?.location_name || "Unknown Location"}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Last updated: {latestLocation ? new Date(latestLocation.timestamp).toLocaleTimeString() : 'N/A'}
+            </p>
             <Link to="/location">
               <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
             </Link>
@@ -98,8 +188,10 @@ const Index = () => {
             <MessageSquare className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">WhatsApp (5 messages)</div>
-            <p className="text-xs text-muted-foreground">Most active app today for {selectedChild.name} (Mock)</p>
+            <div className="text-2xl font-bold">
+              {mostActiveApp ? `${mostActiveApp.app_name} (${mostActiveApp.count} uses)` : 'No recent activity'}
+            </div>
+            <p className="text-xs text-muted-foreground">Most active app today for {selectedChild.name}</p>
             <Link to="/communication">
               <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
             </Link>
@@ -126,7 +218,7 @@ const Index = () => {
             <Image className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">2 new photos</div>
+            <div className="text-2xl font-bold">{newPhotosCount} new photos</div>
             <p className="text-xs text-muted-foreground">Added in the last 24 hours by {selectedChild.name} (Mock)</p>
             <Link to="/files">
               <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>

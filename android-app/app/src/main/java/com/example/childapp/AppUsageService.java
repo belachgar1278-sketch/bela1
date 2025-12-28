@@ -33,6 +33,7 @@ public class AppUsageService extends Service {
     private AppDatabase database;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private String lastLoggedPackage = "";
+    private String childId; // Added childId
     
     // List of blocked packages
     private static final Set<String> BLOCKED_PACKAGES = new HashSet<>(Arrays.asList(
@@ -51,6 +52,10 @@ public class AppUsageService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         Log.d(TAG, "App Usage Service Started");
+
+        if (intent != null) {
+            childId = intent.getStringExtra("child_id");
+        }
 
         Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle("ChildApp Usage Monitoring")
@@ -106,14 +111,19 @@ public class AppUsageService extends Service {
     }
     
     private void saveUsageToDb(String packageName, boolean isBlocked) {
+        if (childId == null) {
+            Log.e(TAG, "Child ID is null, cannot save app usage.");
+            return;
+        }
         executor.execute(() -> {
             AppUsageEntity entity = new AppUsageEntity(
+                childId, // Pass childId
                 packageName,
                 System.currentTimeMillis(),
                 isBlocked
             );
             database.appDao().insertAppUsage(entity);
-            Log.d(TAG, "App usage saved: " + packageName);
+            Log.d(TAG, "App usage saved: " + packageName + " for child: " + childId);
         });
     }
     

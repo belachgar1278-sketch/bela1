@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, PlusCircle } from "lucide-react";
@@ -9,6 +9,7 @@ import NoChildSelected from "@/components/NoChildSelected";
 import AlertList from "@/components/AlertList";
 import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Alert {
   id: string;
@@ -22,28 +23,79 @@ interface Alert {
 const SafetyAndAlerts = () => {
   const { children, selectedChildId } = useChild();
   const selectedChild = children.find(child => child.id === selectedChildId);
-  // Removed mock data for alerts.
-  // These will be fetched from Supabase in a later step.
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [isClearAllAlertsDialogOpen, setIsClearAllAlertsDialogOpen] = useState(false);
+  const [loadingAlerts, setLoadingAlerts] = useState(true);
+
+  const fetchAlerts = useCallback(async () => {
+    if (!selectedChildId) {
+      setAlerts([]);
+      setLoadingAlerts(false);
+      return;
+    }
+    setLoadingAlerts(true);
+    const { data, error } = await supabase
+      .from('alerts')
+      .select('*')
+      .eq('child_id', selectedChildId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error("Error fetching alerts:", error);
+      toast.error("Failed to load alerts.");
+      setAlerts([]);
+    } else {
+      setAlerts(data as Alert[]);
+    }
+    setLoadingAlerts(false);
+  }, [selectedChildId]);
+
+  useEffect(() => {
+    fetchAlerts();
+  }, [fetchAlerts]);
 
   const handleClearAllAlertsClick = () => {
     setIsClearAllAlertsDialogOpen(true);
   };
 
   const handleConfirmClearAllAlerts = async () => {
-    setAlerts([]);
-    toast.info("All alerts cleared.");
-    setIsClearAllAlertsDialogOpen(false);
+    if (!selectedChildId) {
+      toast.error("No child selected to clear alerts.");
+      return;
+    }
+
+    const { error } = await supabase
+      .from('alerts')
+      .delete()
+      .eq('child_id', selectedChildId);
+
+    if (error) {
+      console.error("Error clearing all alerts:", error);
+      toast.error("Failed to clear all alerts: " + error.message);
+    } else {
+      setAlerts([]);
+      toast.info("All alerts cleared.");
+      setIsClearAllAlertsDialogOpen(false);
+    }
   };
 
   const handleMarkAlertAsRead = async (alertId: string) => {
-    setAlerts((prev) => 
-      prev.map(alert => 
-        alert.id === alertId ? { ...alert, is_read: true } : alert
-      )
-    );
-    toast.success("Alert marked as read.");
+    const { error } = await supabase
+      .from('alerts')
+      .update({ is_read: true })
+      .eq('id', alertId);
+
+    if (error) {
+      console.error("Error marking alert as read:", error);
+      toast.error("Failed to mark alert as read: " + error.message);
+    } else {
+      setAlerts((prev) => 
+        prev.map(alert => 
+          alert.id === alertId ? { ...alert, is_read: true } : alert
+        )
+      );
+      toast.success("Alert marked as read.");
+    }
   };
 
   if (!selectedChild) {
@@ -75,12 +127,16 @@ const SafetyAndAlerts = () => {
       </Card>
 
       <div className="mb-6">
-        <AlertList 
-          alerts={alerts} 
-          childName={selectedChild.name} 
-          onClearAlerts={handleClearAllAlertsClick} 
-          onMarkAsRead={handleMarkAlertAsRead} 
-        />
+        {loadingAlerts ? (
+          <p className="text-muted-foreground text-center">Loading alerts...</p>
+        ) : (
+          <AlertList 
+            alerts={alerts} 
+            childName={selectedChild.name} 
+            onClearAlerts={handleClearAllAlertsClick} 
+            onMarkAsRead={handleMarkAlertAsRead} 
+          />
+        )}
       </div>
 
       <Card>

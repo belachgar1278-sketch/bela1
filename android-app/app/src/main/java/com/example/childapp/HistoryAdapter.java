@@ -37,13 +37,13 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
         if (item instanceof LocationEntity) {
             LocationEntity loc = (LocationEntity) item;
             holder.tvTitle.setText("Location");
-            holder.tvSubtitle.setText(String.format("Lat: %.4f, Lon: %.4f\n%s", 
-                loc.latitude, loc.longitude, dateFormat.format(new Date(loc.timestamp))));
+            holder.tvSubtitle.setText(String.format("Lat: %.4f, Lon: %.4f\nChild ID: %s\n%s", 
+                loc.latitude, loc.longitude, loc.childId, dateFormat.format(new Date(loc.timestamp))));
         } else if (item instanceof AppUsageEntity) {
             AppUsageEntity app = (AppUsageEntity) item;
             String status = app.isBlocked ? "[BLOCKED] " : "";
             holder.tvTitle.setText(status + app.packageName);
-            holder.tvSubtitle.setText(dateFormat.format(new Date(app.timestamp)));
+            holder.tvSubtitle.setText(String.format("Child ID: %s\n%s", app.childId, dateFormat.format(new Date(app.timestamp))));
         }
     }
 

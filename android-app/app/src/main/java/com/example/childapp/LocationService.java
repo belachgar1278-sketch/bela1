@@ -30,6 +30,7 @@ public class LocationService extends Service implements LocationListener {
     private LocationManager locationManager;
     private AppDatabase database;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private String childId; // Added childId
 
     @Override
     public void onCreate() {
@@ -42,6 +43,10 @@ public class LocationService extends Service implements LocationListener {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         Log.d(TAG, "Location Service Started");
+
+        if (intent != null) {
+            childId = intent.getStringExtra("child_id");
+        }
 
         Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle("ChildApp Location Tracking")
@@ -72,15 +77,21 @@ public class LocationService extends Service implements LocationListener {
     public void onLocationChanged(@NonNull Location location) {
         Log.d(TAG, "Location updated: " + location.getLatitude() + ", " + location.getLongitude());
         
+        if (childId == null) {
+            Log.e(TAG, "Child ID is null, cannot save location.");
+            return;
+        }
+
         // Save to database
         executor.execute(() -> {
             LocationEntity entity = new LocationEntity(
+                childId, // Pass childId
                 location.getLatitude(),
                 location.getLongitude(),
                 System.currentTimeMillis()
             );
             database.appDao().insertLocation(entity);
-            Log.d(TAG, "Location saved to database");
+            Log.d(TAG, "Location saved to database for child: " + childId);
         });
     }
 

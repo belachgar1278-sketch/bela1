@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.AppOpsManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -26,6 +27,9 @@ import java.util.concurrent.TimeUnit;
 public class DashboardActivity extends AppCompatActivity {
 
     private ActivityResultLauncher<String[]> locationPermissionLauncher;
+    private String childId;
+    private String parentUserId;
+    private String childName;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,6 +43,25 @@ public class DashboardActivity extends AppCompatActivity {
         btnHistory.setOnClickListener(v -> {
             startActivity(new Intent(this, HistoryActivity.class));
         });
+
+        // Retrieve child_id and parent_user_id from SharedPreferences
+        SharedPreferences prefs = getSharedPreferences("ChildAppPrefs", MODE_PRIVATE);
+        childId = prefs.getString("child_id", null);
+        parentUserId = prefs.getString("parent_user_id", null);
+        childName = prefs.getString("child_name", "Child");
+
+        if (childId == null || parentUserId == null) {
+            Toast.makeText(this, "Child not authenticated. Please re-enter PIN.", Toast.LENGTH_LONG).show();
+            Intent intent = new Intent(this, PinAuthActivity.class);
+            startActivity(intent);
+            finish();
+            return;
+        }
+        
+        TextView tvChildName = findViewById(R.id.tv_child_name);
+        if (tvChildName != null) {
+            tvChildName.setText(childName + "'s Dashboard");
+        }
 
         // Setup Permission Launcher
         locationPermissionLauncher = registerForActivityResult(
@@ -98,7 +121,12 @@ public class DashboardActivity extends AppCompatActivity {
 
     private void startServices() {
         Intent locationIntent = new Intent(this, LocationService.class);
+        locationIntent.putExtra("child_id", childId);
+        locationIntent.putExtra("parent_user_id", parentUserId);
+
         Intent usageIntent = new Intent(this, AppUsageService.class);
+        usageIntent.putExtra("child_id", childId);
+        usageIntent.putExtra("parent_user_id", parentUserId);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(locationIntent);

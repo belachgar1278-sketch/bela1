@@ -13,18 +13,18 @@ public interface AppDao {
     @Insert
     void insertAppUsage(AppUsageEntity appUsage);
 
-    @Query("SELECT * FROM locations WHERE isSynced = 0")
-    List<LocationEntity> getUnsyncedLocations();
+    @Query("SELECT * FROM locations WHERE isSynced = 0 AND childId = :childId")
+    List<LocationEntity> getUnsyncedLocations(String childId);
 
-    @Query("SELECT * FROM app_usage WHERE isSynced = 0")
-    List<AppUsageEntity> getUnsyncedAppUsages();
+    @Query("SELECT * FROM app_usage WHERE isSynced = 0 AND childId = :childId")
+    List<AppUsageEntity> getUnsyncedAppUsages(String childId);
     
     // For History Screen
-    @Query("SELECT * FROM locations ORDER BY timestamp DESC LIMIT 50")
-    List<LocationEntity> getAllLocations();
+    @Query("SELECT * FROM locations WHERE childId = :childId ORDER BY timestamp DESC LIMIT 50")
+    List<LocationEntity> getAllLocations(String childId);
 
-    @Query("SELECT * FROM app_usage ORDER BY timestamp DESC LIMIT 50")
-    List<AppUsageEntity> getAllAppUsages();
+    @Query("SELECT * FROM app_usage WHERE childId = :childId ORDER BY timestamp DESC LIMIT 50")
+    List<AppUsageEntity> getAllAppUsages(String childId);
     
     @Query("UPDATE locations SET isSynced = 1 WHERE id IN (:ids)")
     void markLocationsAsSynced(List<Integer> ids);

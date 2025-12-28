@@ -1,6 +1,8 @@
 package com.example.childapp;
 
+import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.util.Log;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -13,11 +15,23 @@ public class HistoryActivity extends AppCompatActivity {
     private RecyclerView recyclerView;
     private HistoryAdapter adapter;
     private AppDatabase database;
+    private String childId;
+    private static final String TAG = "HistoryActivity";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_history);
+
+        SharedPreferences prefs = getSharedPreferences("ChildAppPrefs", MODE_PRIVATE);
+        childId = prefs.getString("child_id", null);
+
+        if (childId == null) {
+            Log.e(TAG, "Child ID not found in SharedPreferences.");
+            // Handle case where childId is not available, e.g., redirect to PinAuthActivity
+            finish();
+            return;
+        }
 
         database = AppDatabase.getDatabase(this);
         recyclerView = findViewById(R.id.recycler_view);
@@ -50,11 +64,11 @@ public class HistoryActivity extends AppCompatActivity {
         Executors.newSingleThreadExecutor().execute(() -> {
             if (tabIndex == 0) {
                 runOnUiThread(() -> adapter.setItems(new java.util.ArrayList<>())); // Clear before load
-                java.util.List<com.example.childapp.data.AppUsageEntity> data = database.appDao().getAllAppUsages();
+                java.util.List<com.example.childapp.data.AppUsageEntity> data = database.appDao().getAllAppUsages(childId);
                 runOnUiThread(() -> adapter.setItems(data));
             } else {
                 runOnUiThread(() -> adapter.setItems(new java.util.ArrayList<>())); // Clear before load
-                java.util.List<com.example.childapp.data.LocationEntity> data = database.appDao().getAllLocations();
+                java.util.List<com.example.childapp.data.LocationEntity> data = database.appDao().getAllLocations(childId);
                 runOnUiThread(() -> adapter.setItems(data));
             }
         });

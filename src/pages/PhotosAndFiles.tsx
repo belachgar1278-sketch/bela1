@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Image, Video, FileText, Search, PlusCircle } from "lucide-react";
 import { useChild } from "@/context/ChildContext";
 import NoChildSelected from "@/components/NoChildSelected";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 interface FileReviewRequest {
   id: string;
@@ -20,9 +21,36 @@ interface FileReviewRequest {
 const PhotosAndFiles = () => {
   const { children, selectedChildId } = useChild();
   const selectedChild = children.find(child => child.id === selectedChildId);
-  // Removed mock data for file review requests.
-  // These will be fetched from Supabase in a later step.
-  const [fileReviewRequests] = useState<FileReviewRequest[]>([]);
+  const [fileReviewRequests, setFileReviewRequests] = useState<FileReviewRequest[]>([]);
+  const [loadingFileReviewRequests, setLoadingFileReviewRequests] = useState(true);
+
+  const fetchFileReviewRequests = useCallback(async () => {
+    if (!selectedChildId) {
+      setFileReviewRequests([]);
+      setLoadingFileReviewRequests(false);
+      return;
+    }
+    setLoadingFileReviewRequests(true);
+    const { data, error } = await supabase
+      .from('file_review_requests')
+      .select('*')
+      .eq('child_id', selectedChildId)
+      .order('requested_at', { ascending: false })
+      .limit(5); // Fetch latest 5 requests
+
+    if (error) {
+      console.error("Error fetching file review requests:", error);
+      toast.error("Failed to load file review requests.");
+      setFileReviewRequests([]);
+    } else {
+      setFileReviewRequests(data as FileReviewRequest[]);
+    }
+    setLoadingFileReviewRequests(false);
+  }, [selectedChildId]);
+
+  useEffect(() => {
+    fetchFileReviewRequests();
+  }, [fetchFileReviewRequests]);
 
   const handleRequestContentReview = async () => {
     if (!selectedChildId) {
@@ -30,7 +58,19 @@ const PhotosAndFiles = () => {
       return;
     }
     
-    toast.success("Content review request sent successfully!");
+    // In a real app, this would send a push notification to the child app
+    // and insert a pending request into the 'file_review_requests' table.
+    const { error } = await supabase
+      .from('file_review_requests')
+      .insert({ child_id: selectedChildId, request_type: 'general_review', details: 'Parent requested a general content review.' });
+
+    if (error) {
+      console.error("Error sending content review request:", error);
+      toast.error("Failed to send content review request: " + error.message);
+    } else {
+      toast.success("Content review request sent successfully!");
+      fetchFileReviewRequests(); // Refresh the list
+    }
   };
 
   if (!selectedChild) {
@@ -84,7 +124,9 @@ const PhotosAndFiles = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {fileReviewRequests.length === 0 ? (
+          {loadingFileReviewRequests ? (
+            <p className="text-muted-foreground text-center">Loading file review requests...</p>
+          ) : fileReviewRequests.length === 0 ? (
             <p className="text-muted-foreground text-center">No content review requests sent yet.</p>
           ) : (
             <div className="space-y-3">
