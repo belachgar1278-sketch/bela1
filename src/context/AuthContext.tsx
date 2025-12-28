@@ -38,7 +38,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       .single();
 
     if (error) {
-      console.error("Error fetching profile:", error);
+      console.error("AuthContext: Error fetching profile:", error);
       setProfile(null);
     } else if (data) {
       setProfile(data);
@@ -48,16 +48,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   useEffect(() => {
     const { data: authListener } = supabase.auth.onAuthStateChange(
       async (event, currentSession) => {
-        console.log("Auth state change:", event, currentSession);
+        console.log("AuthContext: Auth state change event:", event, "Session:", currentSession);
         setSession(currentSession);
         setUser(currentSession?.user || null);
         setLoading(false);
+        console.log("AuthContext: setLoading(false) from onAuthStateChange. User ID:", currentSession?.user?.id);
 
         if (currentSession?.user) {
           await fetchProfile(currentSession.user.id);
         } else {
           setProfile(null);
-          // If signed out, navigate to setup
           if (event === 'SIGNED_OUT') {
             navigate("/setup");
           }
@@ -70,6 +70,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setSession(initialSession);
       setUser(initialSession?.user || null);
       setLoading(false);
+      console.log("AuthContext: setLoading(false) from initial getSession. User ID:", initialSession?.user?.id);
       if (initialSession?.user) {
         fetchProfile(initialSession.user.id);
       } else {
@@ -90,7 +91,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       toast.error("Failed to sign out: " + error.message);
     } else {
       toast.info("Signed out successfully.");
-      navigate("/setup"); // Ensure navigation after sign out
+      navigate("/setup");
     }
   };
 

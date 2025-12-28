@@ -42,8 +42,13 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
   });
   const [loadingChildren, setLoadingChildren] = useState(true);
 
+  console.log("ChildProvider: Render - loadingUser =", loadingUser, "user ID =", user?.id);
+  console.log("ChildProvider: Render - loadingChildren =", loadingChildren);
+
   const fetchChildren = useCallback(async () => {
+    console.log("ChildProvider: fetchChildren called. Current user ID:", user?.id);
     if (!user) {
+      console.log("ChildProvider: fetchChildren - No user, setting children to empty and loadingChildren to false.");
       setChildren([]);
       setSelectedChildId(undefined);
       setLoadingChildren(false);
@@ -51,6 +56,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
     }
 
     setLoadingChildren(true);
+    console.log("ChildProvider: fetchChildren - Fetching children for user ID:", user.id);
     const { data, error } = await supabase
       .from('children')
       .select('*')
@@ -58,25 +64,32 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       .order('created_at', { ascending: true });
 
     if (error) {
-      console.error("Error fetching children:", error);
+      console.error("ChildProvider: Error fetching children:", error);
       toast.error("Failed to load children.");
       setChildren([]);
     } else {
+      console.log("ChildProvider: Successfully fetched children:", data);
       setChildren(data as Child[]);
       if (data.length > 0) {
-        // If no child is selected or the selected child no longer exists, select the first one
         if (!selectedChildId || !data.some(child => child.id === selectedChildId)) {
+          console.log("ChildProvider: Setting selectedChildId to first child:", data[0].id);
           setSelectedChildId(data[0].id);
+        } else {
+          console.log("ChildProvider: Retaining existing selectedChildId:", selectedChildId);
         }
       } else {
+        console.log("ChildProvider: No children found, setting selectedChildId to undefined.");
         setSelectedChildId(undefined);
       }
     }
     setLoadingChildren(false);
+    console.log("ChildProvider: fetchChildren - Finished, loadingChildren set to false.");
   }, [user, selectedChildId]);
 
   useEffect(() => {
+    console.log("ChildProvider: useEffect triggered. loadingUser:", loadingUser);
     if (!loadingUser) { // Only fetch children once user loading is complete
+      console.log("ChildProvider: loadingUser is false, calling fetchChildren.");
       fetchChildren();
     }
   }, [loadingUser, fetchChildren]);
@@ -84,8 +97,10 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
   useEffect(() => {
     if (selectedChildId) {
       localStorage.setItem("selectedChildId", selectedChildId);
+      console.log("ChildProvider: localStorage: selectedChildId set to", selectedChildId);
     } else {
       localStorage.removeItem("selectedChildId");
+      console.log("ChildProvider: localStorage: selectedChildId removed.");
     }
   }, [selectedChildId]);
 
@@ -102,7 +117,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       .single();
 
     if (error) {
-      console.error("Error adding child:", error);
+      console.error("ChildProvider: Error adding child:", error);
       toast.error("Failed to add child: " + error.message);
     } else {
       setChildren((prevChildren) => [...prevChildren, data as Child]);
@@ -121,7 +136,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       .eq('id', id);
 
     if (error) {
-      console.error("Error deleting child:", error);
+      console.error("ChildProvider: Error deleting child:", error);
       toast.error("Failed to delete child: " + error.message);
     } else {
       setChildren((prevChildren) => prevChildren.filter((child) => child.id !== id));
@@ -141,7 +156,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       .eq('id', id);
 
     if (error) {
-      console.error("Error updating child:", error);
+      console.error("ChildProvider: Error updating child:", error);
       toast.error("Failed to update child: " + error.message);
     } else {
       setChildren((prevChildren) => 
@@ -161,7 +176,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       .eq('id', id);
 
     if (error) {
-      console.error("Error regenerating PIN:", error);
+      console.error("ChildProvider: Error regenerating PIN:", error);
       toast.error("Failed to regenerate PIN: " + error.message);
     } else {
       setChildren((prevChildren) => 
