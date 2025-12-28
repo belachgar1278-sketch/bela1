@@ -1,93 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:gravity="center"
-    android:padding="24dp"
-    tools:context=".PinAuthActivity">
+    android:padding="16dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/enter_pin"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:textColor="@color/text_primary"
-        android:layout_marginBottom="32dp" />
+        android:text="Enter PIN"
+        android:textSize="20sp"
+        android:layout_marginBottom="16dp"/>
 
-    <LinearLayout
-        android:layout_width="wrap_content"
+    <EditText
+        android:id="@+id/et_pin"
+        android:layout_width="200dp"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="32dp">
-
-        <EditText
-            android:id="@+id/pin_digit_1"
-            android:layout_width="50dp"
-            android:layout_height="60dp"
-            android:layout_margin="4dp"
-            android:gravity="center"
-            android:inputType="numberPassword"
-            android:maxLength="1"
-            android:textSize="24sp"
-            android:background="@drawable/pin_box"
-            android:importantForAutofill="no" />
-
-        <EditText
-            android:id="@+id/pin_digit_2"
-            android:layout_width="50dp"
-            android:layout_height="60dp"
-            android:layout_margin="4dp"
-            android:gravity="center"
-            android:inputType="numberPassword"
-            android:maxLength="1"
-            android:textSize="24sp"
-            android:background="@drawable/pin_box"
-            android:importantForAutofill="no" />
-
-        <EditText
-            android:id="@+id/pin_digit_3"
-            android:layout_width="50dp"
-            android:layout_height="60dp"
-            android:layout_margin="4dp"
-            android:gravity="center"
-            android:inputType="numberPassword"
-            android:maxLength="1"
-            android:textSize="24sp"
-            android:background="@drawable/pin_box"
-            android:importantForAutofill="no" />
-
-        <EditText
-            android:id="@+id/pin_digit_4"
-            android:layout_width="50dp"
-            android:layout_height="60dp"
-            android:layout_margin="4dp"
-            android:gravity="center"
-            android:inputType="numberPassword"
-            android:maxLength="1"
-            android:textSize="24sp"
-            android:background="@drawable/pin_box"
-            android:importantForAutofill="no" />
-
-    </LinearLayout>
+        android:inputType="numberPassword"
+        android:hint="PIN"
+        android:gravity="center"
+        android:layout_marginBottom="16dp"/>
 
     <Button
-        android:id="@+id/btn_login"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/login"
-        android:textSize="18sp"
-        android:padding="16dp"
-        android:layout_marginBottom="16dp" />
-
-    <TextView
-        android:id="@+id/tv_error"
+        android:id="@+id/btn_enter"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="@color/sos_red"
-        android:textSize="14sp"
-        android:visibility="gone" />
+        android:text="Enter"/>
 
 </LinearLayout>

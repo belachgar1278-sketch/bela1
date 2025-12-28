@@ -1,0 +1,54 @@
+[
+    {
+        "merged": "com.example.childapp-merged_res-37:/layout_activity_blocked.xml.flat",
+        "source": "com.example.childapp-main-39:/layout/activity_blocked.xml"
+    },
+    {
+        "merged": "com.example.childapp-merged_res-37:/layout_activity_history.xml.flat",
+        "source": "com.example.childapp-main-39:/layout/activity_history.xml"
+    },
+    {
+        "merged": "com.example.childapp-merged_res-37:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "com.example.childapp-main-39:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "com.example.childapp-merged_res-37:/xml_backup_rules.xml.flat",
+        "source": "com.example.childapp-main-39:/xml/backup_rules.xml"
+    },
+    {
+        "merged": "com.example.childapp-merged_res-37:/layout_activity_dashboard.xml.flat",
+        "source": "com.example.childapp-main-39:/layout/activity_dashboard.xml"
+    },
+    {
+        "merged": "com.example.childapp-merged_res-37:/layout_activity_pin_auth.xml.flat",
+        "source": "com.example.childapp-main-39:/layout/activity_pin_auth.xml"
+    },
+    {
+        "merged": "com.example.childapp-merged_res-37:/layout_item_history.xml.flat",
+        "source": "com.example.childapp-main-39:/layout/item_history.xml"
+    },
+    {
+        "merged": "com.example.childapp-merged_res-37:/layout_activity_main.xml.flat",
+        "source": "com.example.childapp-main-39:/layout/activity_main.xml"
+    },
+    {
+        "merged": "com.example.childapp-merged_res-37:/drawable_pin_box.xml.flat",
+        "source": "com.example.childapp-main-39:/drawable/pin_box.xml"
+    },
+    {
+        "merged": "com.example.childapp-merged_res-37:/xml_data_extraction_rules.xml.flat",
+        "source": "com.example.childapp-main-39:/xml/data_extraction_rules.xml"
+    },
+    {
+        "merged": "com.example.childapp-merged_res-37:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.example.childapp-main-39:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "com.example.childapp-merged_res-37:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.example.childapp-main-39:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "com.example.childapp-merged_res-37:/drawable_ic_launcher.xml.flat",
+        "source": "com.example.childapp-main-39:/drawable/ic_launcher.xml"
+    }
+]
