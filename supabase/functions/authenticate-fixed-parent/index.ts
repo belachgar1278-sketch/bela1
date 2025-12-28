@@ -40,21 +40,23 @@ serve(async (req) => {
     );
 
     let parentUserId: string;
+    let existingUserFound = false;
 
-    // 1️⃣ Check if user exists
-    console.log("authenticate-fixed-parent: Checking for existing user:", FIXED_PARENT_EMAIL);
-    const { data: existingUser, error: getUserByEmailError } =
-      await supabaseAdmin.auth.admin.getUserByEmail(
-        FIXED_PARENT_EMAIL
-      );
+    // 1️⃣ Check if user exists using listUsers
+    console.log("authenticate-fixed-parent: Checking for existing user using listUsers for email:", FIXED_PARENT_EMAIL);
+    const { data: { users }, error: listUsersError } =
+      await supabaseAdmin.auth.admin.listUsers();
 
-    if (getUserByEmailError && getUserByEmailError.message !== 'User not found') {
-      console.error("authenticate-fixed-parent: Error getting user by email:", getUserByEmailError);
-      throw new Error(`Error getting user by email: ${getUserByEmailError.message}`);
+    if (listUsersError) {
+      console.error("authenticate-fixed-parent: Error listing users:", listUsersError);
+      throw new Error(`Error listing users: ${listUsersError.message}`);
     }
 
-    if (existingUser?.user) {
-      parentUserId = existingUser.user.id;
+    const foundUser = users.find(user => user.email === FIXED_PARENT_EMAIL);
+
+    if (foundUser) {
+      parentUserId = foundUser.id;
+      existingUserFound = true;
       console.log("authenticate-fixed-parent: Existing user found with ID:", parentUserId);
     } else {
       // 2️⃣ Create user if not exists
