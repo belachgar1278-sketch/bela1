@@ -22,24 +22,9 @@ interface Alert {
 const SafetyAndAlerts = () => {
   const { children, selectedChildId } = useChild();
   const selectedChild = children.find(child => child.id === selectedChildId);
-  const [alerts, setAlerts] = useState<Alert[]>([
-    {
-      id: "1",
-      child_id: "mock-child-1",
-      type: "geofence_breach",
-      message: "Child left safe zone",
-      is_read: false,
-      created_at: new Date().toISOString()
-    },
-    {
-      id: "2",
-      child_id: "mock-child-1",
-      type: "excessive_screen_time",
-      message: "Excessive screen time today",
-      is_read: false,
-      created_at: new Date(Date.now() - 3600000).toISOString()
-    }
-  ]);
+  // Removed mock data for alerts.
+  // These will be fetched from Supabase in a later step.
+  const [alerts, setAlerts] = useState<Alert[]>([]);
   const [isClearAllAlertsDialogOpen, setIsClearAllAlertsDialogOpen] = useState(false);
 
   const handleClearAllAlertsClick = () => {

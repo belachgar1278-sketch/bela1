@@ -21,26 +21,9 @@ interface CommunicationLog {
 const CommunicationOverview = () => {
   const { children, selectedChildId } = useChild();
   const selectedChild = children.find(child => child.id === selectedChildId);
-  const [communicationLogs] = useState<CommunicationLog[]>([
-    {
-      id: "1",
-      app_name: "WhatsApp",
-      contact_info: "Mom",
-      type: "message",
-      duration_seconds: null,
-      message_count: 5,
-      timestamp: new Date().toISOString()
-    },
-    {
-      id: "2",
-      app_name: "Phone",
-      contact_info: "+1234567890",
-      type: "call",
-      duration_seconds: 300,
-      message_count: null,
-      timestamp: new Date(Date.now() - 3600000).toISOString()
-    }
-  ]);
+  // Removed mock data for communication logs.
+  // These will be fetched from Supabase in a later step.
+  const [communicationLogs] = useState<CommunicationLog[]>([]);
 
   const formatDuration = (seconds: number | null) => {
     if (seconds === null) return "N/A";

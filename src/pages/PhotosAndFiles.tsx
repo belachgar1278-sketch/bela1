@@ -20,16 +20,9 @@ interface FileReviewRequest {
 const PhotosAndFiles = () => {
   const { children, selectedChildId } = useChild();
   const selectedChild = children.find(child => child.id === selectedChildId);
-  const [fileReviewRequests] = useState<FileReviewRequest[]>([
-    {
-      id: "1",
-      request_type: "photos",
-      details: "Please review recent photos for inappropriate content.",
-      status: "pending",
-      requested_at: new Date().toISOString(),
-      responded_at: null
-    }
-  ]);
+  // Removed mock data for file review requests.
+  // These will be fetched from Supabase in a later step.
+  const [fileReviewRequests] = useState<FileReviewRequest[]>([]);
 
   const handleRequestContentReview = async () => {
     if (!selectedChildId) {

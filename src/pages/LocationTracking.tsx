@@ -35,44 +35,10 @@ interface SafeZone {
 const LocationTracking = () => {
   const { children, selectedChildId } = useChild();
   const selectedChild = children.find(child => child.id === selectedChildId);
-  const [locations] = useState<Location[]>([
-    {
-      id: "1",
-      child_id: "mock-child-1",
-      latitude: 37.7749,
-      longitude: -122.4194,
-      location_name: "Home",
-      timestamp: new Date().toISOString()
-    },
-    {
-      id: "2",
-      child_id: "mock-child-1",
-      latitude: 37.7750,
-      longitude: -122.4195,
-      location_name: "School",
-      timestamp: new Date(Date.now() - 3600000).toISOString()
-    }
-  ]);
-  const [safeZones, setSafeZones] = useState<SafeZone[]>([
-    {
-      id: "1",
-      child_id: "mock-child-1",
-      name: "Home",
-      latitude: 37.7749,
-      longitude: -122.4194,
-      radius: 100,
-      created_at: new Date().toISOString()
-    },
-    {
-      id: "2",
-      child_id: "mock-child-1",
-      name: "School",
-      latitude: 37.7750,
-      longitude: -122.4195,
-      radius: 150,
-      created_at: new Date().toISOString()
-    }
-  ]);
+  // Removed mock data for locations and safe zones.
+  // These will be fetched from Supabase in a later step.
+  const [locations] = useState<Location[]>([]); 
+  const [safeZones, setSafeZones] = useState<SafeZone[]>([]);
   const [isAddLocationDialogOpen, setIsAddLocationDialogOpen] = useState(false);
   const [isEditLocationDialogOpen, setIsEditLocationDialogOpen] = useState(false);
   const [editingSafeZone, setEditingSafeZone] = useState<SafeZone | null>(null);
@@ -87,7 +53,7 @@ const LocationTracking = () => {
 
     if (isSafeZone) {
       const newSafeZone = {
-        id: `safe-zone-${Date.now()}`,
+        id: `safe-zone-${Date.now()}`, // Temporary ID, will be replaced by Supabase
         child_id: selectedChildId,
         name: locationName,
         latitude,

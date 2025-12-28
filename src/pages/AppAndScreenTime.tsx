@@ -28,27 +28,10 @@ interface AppLimit {
 const AppAndScreenTime = () => {
   const { children, selectedChildId } = useChild();
   const selectedChild = children.find(child => child.id === selectedChildId);
-  const [appUsages] = useState<AppUsage[]>([
-    { app_name: "YouTube", usage_duration_seconds: 1800 },
-    { app_name: "WhatsApp", usage_duration_seconds: 1200 },
-    { app_name: "Instagram", usage_duration_seconds: 900 }
-  ]);
-  const [appLimits, setAppLimits] = useState<AppLimit[]>([
-    {
-      id: "1",
-      child_id: "mock-child-1",
-      app_name: "TikTok",
-      daily_limit_minutes: null,
-      is_blocked: true
-    },
-    {
-      id: "2",
-      child_id: "mock-child-1",
-      app_name: "YouTube",
-      daily_limit_minutes: 60,
-      is_blocked: false
-    }
-  ]);
+  // Removed mock data for app usages and app limits.
+  // These will be fetched from Supabase in a later step.
+  const [appUsages] = useState<AppUsage[]>([]);
+  const [appLimits, setAppLimits] = useState<AppLimit[]>([]);
   const [isAppLimitDialogOpen, setIsAppLimitDialogOpen] = useState(false);
   const [editingAppLimit, setEditingAppLimit] = useState<AppLimit | undefined>(undefined);
   const [isDeleteAppLimitDialogOpen, setIsDeleteAppLimitDialogOpen] = useState(false);
@@ -74,7 +57,7 @@ const AppAndScreenTime = () => {
     } else {
       const newLimit = {
         ...limitData,
-        id: `limit-${Date.now()}`
+        id: `limit-${Date.now()}` // Temporary ID, will be replaced by Supabase
       };
       setAppLimits((prev) => [...prev, newLimit as AppLimit]);
       toast.success(`App limit for "${limit.app_name}" added successfully!`);

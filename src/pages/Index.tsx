@@ -26,23 +26,10 @@ interface AppUsage {
 const Index = () => {
   const { children, selectedChildId, loadingChildren } = useChild();
   const { profile } = useAuth();
-  const [recentAlerts, setRecentAlerts] = useState<Alert[]>([
-    {
-      id: "1",
-      type: "geofence_breach",
-      message: "Child left safe zone",
-      is_read: false,
-      created_at: new Date().toISOString()
-    },
-    {
-      id: "2",
-      type: "excessive_screen_time",
-      message: "Excessive screen time today",
-      is_read: false,
-      created_at: new Date().toISOString()
-    }
-  ]);
-  const [totalScreenTimeToday] = useState(3600); // 1 hour in seconds
+  // Removed mock data for recent alerts and total screen time.
+  // These will be fetched from Supabase in a later step.
+  const [recentAlerts] = useState<Alert[]>([]);
+  const [totalScreenTimeToday] = useState(0); 
   const selectedChild = children.find(child => child.id === selectedChildId);
   const parentName = profile?.first_name || "Parent";
 

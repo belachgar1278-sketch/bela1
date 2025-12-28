@@ -19,7 +19,7 @@ interface Child {
 }
 
 const ChildManagement = () => {
-  const { children, addChild, deleteChild, editChild, regenerateChildPin } = useChild();
+  const { children, addChild, deleteChild, editChild, regenerateChildPin, loadingChildren } = useChild();
   const [newChildName, setNewChildName] = useState("");
   const [newChildAge, setNewChildAge] = useState<number | string>("");
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -27,10 +27,10 @@ const ChildManagement = () => {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [childToDelete, setChildToDelete] = useState<Child | null>(null);
 
-  const handleAddChild = (e: React.FormEvent) => {
+  const handleAddChild = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newChildName.trim() && newChildAge && Number(newChildAge) > 0) {
-      addChild(newChildName.trim(), Number(newChildAge));
+      await addChild(newChildName.trim(), Number(newChildAge));
       setNewChildName("");
       setNewChildAge("");
     } else {
@@ -38,9 +38,9 @@ const ChildManagement = () => {
     }
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (childToDelete) {
-      deleteChild(childToDelete.id);
+      await deleteChild(childToDelete.id);
       setChildToDelete(null);
       setIsDeleteDialogOpen(false);
     }
@@ -56,12 +56,12 @@ const ChildManagement = () => {
     setIsEditDialogOpen(true);
   };
 
-  const handleSaveEditedChild = (id: string, name: string, age: number) => {
-    editChild(id, name, age);
+  const handleSaveEditedChild = async (id: string, name: string, age: number) => {
+    await editChild(id, name, age);
   };
 
-  const handleRegeneratePin = (childId: string) => {
-    regenerateChildPin(childId);
+  const handleRegeneratePin = async (childId: string) => {
+    await regenerateChildPin(childId);
   };
 
   const handleCopyPin = (pin: string, childName: string) => {
@@ -77,6 +77,14 @@ const ChildManagement = () => {
   const handleShowQRCode = (pin: string, childName: string) => {
     toast.info(`QR code for ${childName} would be displayed here. PIN: ${pin}`);
   };
+
+  if (loadingChildren) {
+    return (
+      <div className="container mx-auto p-4 text-center text-muted-foreground text-xl mt-10">
+        Loading child profiles...
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto p-4">
