@@ -60,20 +60,13 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
     try {
       console.log("ChildProvider: fetchChildren - Attempting Supabase query for user ID:", user.id);
 
-      const queryPromise = supabase
+      const { data, error } = await supabase
         .from('children')
         .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
-
-      // Increased timeout to 30 seconds
-      const timeoutPromise = new Promise<any>((_, reject) =>
-        setTimeout(() => reject(new Error("Supabase query timed out after 30 seconds.")), 30000) // 30 seconds timeout
-      );
-
-      const { data, error } = await Promise.race([queryPromise, timeoutPromise]);
       
-      console.log("ChildProvider: Supabase query completed (or timed out). Data:", data, "Error:", error);
+      console.log("ChildProvider: Supabase query completed. Data:", data, "Error:", error);
 
       if (error) {
         console.error("ChildProvider: Error fetching children:", error);
@@ -84,12 +77,8 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
         console.log("ChildProvider: Successfully fetched children. Number of children:", data.length);
         setChildren(data as Child[]);
         if (data.length > 0) {
-          if (!selectedChildId || !data.some(child => child.id === selectedChildId)) {
-            console.log("ChildProvider: Setting selectedChildId to first child:", data[0].id);
-            setSelectedChildId(data[0].id);
-          } else {
-            console.log("ChildProvider: Retaining existing selectedChildId:", selectedChildId);
-          }
+          // Ensure selectedChildId is valid or set to the first child
+          setSelectedChildId(prev => prev && data.some(c => c.id === prev) ? prev : data[0].id);
         } else {
           console.log("ChildProvider: No children found, setting selectedChildId to undefined.");
           setSelectedChildId(undefined);
@@ -104,7 +93,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       console.log("ChildProvider: fetchChildren - Finally block executed. Setting loadingChildren to false.");
       setLoadingChildren(false);
     }
-  }, [user, selectedChildId]);
+  }, [user]); // Removed selectedChildId from dependencies as it's handled internally
 
   useEffect(() => {
     console.log("ChildProvider: useEffect for fetching children triggered. loadingUser:", loadingUser, "user ID:", user?.id);
@@ -112,7 +101,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       console.log("ChildProvider: loadingUser is false, calling fetchChildren.");
       fetchChildren();
     }
-  }, [loadingUser, fetchChildren, user?.id]);
+  }, [loadingUser, fetchChildren]); // Removed user?.id from dependencies
 
   useEffect(() => {
     if (selectedChildId) {
