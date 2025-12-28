@@ -59,26 +59,36 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
 
     try {
       console.log("ChildProvider: Before Supabase query execution.");
+      if (!supabase) {
+        console.error("ChildProvider: Supabase client is undefined!");
+        toast.error("Supabase client not initialized.");
+        setLoadingChildren(false);
+        return;
+      }
+      console.log("ChildProvider: Supabase client is defined. User ID for query:", user.id);
+
+      // Temporarily simplify the query to isolate the issue
       const { data, error } = await supabase
           .from('children')
-          .select('*')
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: true });
-      console.log("ChildProvider: After Supabase query execution."); // New log
-      console.log("ChildProvider: Supabase query resolved. Data:", data, "Error:", error);
+          .select('*'); // Removed .eq and .order for testing
+      
+      console.log("ChildProvider: After Supabase query execution (simplified).");
+      console.log("ChildProvider: Supabase query resolved (simplified). Data:", data, "Error:", error);
 
       if (error) {
-        console.error("ChildProvider: Error fetching children:", error);
-        toast.error("Failed to load children: " + error.message);
+        console.error("ChildProvider: Error fetching children (simplified):", error);
+        toast.error("Failed to load children (simplified): " + error.message);
         setChildren([]);
         setSelectedChildId(undefined);
       } else {
-        console.log("ChildProvider: Successfully fetched children:", data);
-        setChildren(data as Child[]);
-        if (data.length > 0) {
-          if (!selectedChildId || !data.some(child => child.id === selectedChildId)) {
-            console.log("ChildProvider: Setting selectedChildId to first child:", data[0].id);
-            setSelectedChildId(data[0].id);
+        console.log("ChildProvider: Successfully fetched children (simplified):", data);
+        // Filter data by user_id manually for this test, as RLS will still apply
+        const userChildren = (data as Child[]).filter(child => child.user_id === user.id);
+        setChildren(userChildren);
+        if (userChildren.length > 0) {
+          if (!selectedChildId || !userChildren.some(child => child.id === selectedChildId)) {
+            console.log("ChildProvider: Setting selectedChildId to first child:", userChildren[0].id);
+            setSelectedChildId(userChildren[0].id);
           } else {
             console.log("ChildProvider: Retaining existing selectedChildId:", selectedChildId);
           }
