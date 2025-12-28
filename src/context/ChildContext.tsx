@@ -58,39 +58,26 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
     console.log("ChildProvider: fetchChildren - Starting Supabase query for user ID:", user.id);
 
     try {
-      console.log("ChildProvider: Before Supabase query execution.");
-      if (!supabase) {
-        console.error("ChildProvider: Supabase client is undefined!");
-        toast.error("Supabase client not initialized.");
-        setLoadingChildren(false);
-        return;
-      }
-      console.log("ChildProvider: Supabase client is defined. User ID for query:", user.id);
-      
-      // ADDED LOG: Confirming attempt to fetch from 'children' table
-      console.log("ChildProvider: Attempting to fetch from 'children' table...");
-
       const { data, error } = await supabase
           .from('children')
-          .select('*'); // Removed .eq and .order for testing
+          .select('*')
+          .eq('user_id', user.id) // Re-adding this for clarity, though RLS handles it
+          .order('created_at', { ascending: false }); // Add ordering for consistent display
       
-      console.log("ChildProvider: After Supabase query execution (simplified).");
-      console.log("ChildProvider: Supabase query resolved (simplified). Data:", data, "Error:", error);
+      console.log("ChildProvider: Supabase query result - Data:", data, "Error:", error);
 
       if (error) {
-        console.error("ChildProvider: Error fetching children (simplified):", error);
-        toast.error("Failed to load children (simplified): " + error.message);
+        console.error("ChildProvider: Error fetching children:", error);
+        toast.error("Failed to load children: " + error.message);
         setChildren([]);
         setSelectedChildId(undefined);
       } else {
-        console.log("ChildProvider: Successfully fetched children (simplified):", data);
-        // Filter data by user_id manually for this test, as RLS will still apply
-        const userChildren = (data as Child[]).filter(child => child.user_id === user.id);
-        setChildren(userChildren);
-        if (userChildren.length > 0) {
-          if (!selectedChildId || !userChildren.some(child => child.id === selectedChildId)) {
-            console.log("ChildProvider: Setting selectedChildId to first child:", userChildren[0].id);
-            setSelectedChildId(userChildren[0].id);
+        console.log("ChildProvider: Successfully fetched children:", data);
+        setChildren(data as Child[]);
+        if (data.length > 0) {
+          if (!selectedChildId || !data.some(child => child.id === selectedChildId)) {
+            console.log("ChildProvider: Setting selectedChildId to first child:", data[0].id);
+            setSelectedChildId(data[0].id);
           } else {
             console.log("ChildProvider: Retaining existing selectedChildId:", selectedChildId);
           }
@@ -105,7 +92,6 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       setChildren([]);
       setSelectedChildId(undefined);
     } finally {
-      console.log("ChildProvider: fetchChildren - Entering finally block.");
       setLoadingChildren(false);
       console.log("ChildProvider: fetchChildren - Finished, loadingChildren set to false.");
     }
