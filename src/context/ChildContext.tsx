@@ -58,21 +58,13 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
     setLoadingChildren(true);
     console.log("ChildProvider: fetchChildren - Starting Supabase query for user ID:", user.id);
 
-    // Add a timeout for the Supabase query
-    const timeoutPromise = new Promise<any>((_, reject) =>
-      setTimeout(() => reject(new Error("Supabase query timed out after 5 seconds.")), 5000)
-    );
-
     try {
       console.log("ChildProvider: Executing Supabase query..."); // New log
-      const { data, error } = await Promise.race([
-        supabase
+      const { data, error } = await supabase
           .from('children')
           .select('*')
           .eq('user_id', user.id)
-          .order('created_at', { ascending: true }),
-        timeoutPromise
-      ]);
+          .order('created_at', { ascending: true });
       console.log("ChildProvider: Supabase query resolved. Data:", data, "Error:", error);
 
       if (error) {
@@ -137,20 +129,12 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
     const newPin = generatePin();
     console.log("ChildProvider: Generated PIN:", newPin);
 
-    // Add a timeout for the Supabase insert operation
-    const timeoutPromise = new Promise<any>((_, reject) =>
-      setTimeout(() => reject(new Error("Supabase insert timed out after 5 seconds.")), 5000)
-    );
-
     try {
-      const { data, error } = await Promise.race([
-        supabase
+      const { data, error } = await supabase
           .from('children')
           .insert({ user_id: user.id, name: name.trim(), age: age, pin_code: newPin })
           .select()
-          .single(),
-        timeoutPromise
-      ]);
+          .single();
 
       console.log("ChildProvider: Supabase insert response - Data:", data, "Error:", error);
 
