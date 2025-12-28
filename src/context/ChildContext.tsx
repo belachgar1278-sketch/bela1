@@ -43,10 +43,9 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
   const [loadingChildren, setLoadingChildren] = useState(true);
 
   console.log("ChildProvider: Render - loadingUser =", loadingUser, "user ID =", user?.id);
-  console.log("ChildProvider: Render - loadingChildren = ", loadingChildren);
 
   const fetchChildren = useCallback(async () => {
-    console.log("ChildProvider: fetchChildren START. Current user ID:", user?.id); // Added START log
+    console.log("ChildProvider: fetchChildren START. Current user ID:", user?.id);
     if (!user) {
       console.log("ChildProvider: fetchChildren - No user, setting children to empty and loadingChildren to false.");
       setChildren([]);
@@ -65,7 +64,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
           .select('*')
           .eq('user_id', user.id)
           .order('created_at', { ascending: true });
-      console.log("ChildProvider: After Supabase query execution.");
+      console.log("ChildProvider: After Supabase query execution."); // New log
       console.log("ChildProvider: Supabase query resolved. Data:", data, "Error:", error);
 
       if (error) {
@@ -100,11 +99,10 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
     }
   }, [user, selectedChildId]);
 
-  console.log("ChildProvider: Before useEffect for fetching children."); // Added log before useEffect
   useEffect(() => {
-    console.log("ChildProvider: useEffect triggered for fetching children. loadingUser:", loadingUser); // Added log
+    console.log("ChildProvider: useEffect triggered for fetching children. loadingUser:", loadingUser);
     if (!loadingUser) {
-      console.log("ChildProvider: loadingUser is false, calling fetchChildren."); // Added log
+      console.log("ChildProvider: loadingUser is false, calling fetchChildren.");
       fetchChildren();
     }
   }, [loadingUser, fetchChildren]);
