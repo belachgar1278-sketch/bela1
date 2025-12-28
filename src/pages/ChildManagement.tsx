@@ -70,6 +70,7 @@ const ChildManagement = () => {
   };
 
   const handleDownloadAPK = () => {
+    // In a real implementation, this would point to the actual APK file
     toast.info("In a real implementation, this would download the child companion app APK. For now, please contact support for the Android app.");
   };
 
@@ -234,6 +235,17 @@ const ChildManagement = () => {
           <p className="text-muted-foreground">
             The companion app will use this PIN to securely link to your parent dashboard and begin monitoring. Each child has a unique PIN.
           </p>
+          <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-900 rounded-md">
+            <h3 className="font-semibold mb-2">Android App Features:</h3>
+            <ul className="list-disc list-inside text-sm space-y-1">
+              <li>4-digit PIN authentication</li>
+              <li>Location tracking with parent permission</li>
+              <li>App usage statistics reporting</li>
+              <li>SOS emergency button</li>
+              <li>Photos/files access with child approval</li>
+              <li>Secure connection to Supabase backend</li>
+            </ul>
+          </div>
         </CardContent>
       </Card>
 
