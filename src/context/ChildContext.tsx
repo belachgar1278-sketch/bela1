@@ -65,8 +65,9 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
 
     if (error) {
       console.error("ChildProvider: Error fetching children:", error);
-      toast.error("Failed to load children.");
+      toast.error("Failed to load children: " + error.message); // More specific error message
       setChildren([]);
+      setSelectedChildId(undefined); // Clear selected child if fetching fails
     } else {
       console.log("ChildProvider: Successfully fetched children:", data);
       setChildren(data as Child[]);
