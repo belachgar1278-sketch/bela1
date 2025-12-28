@@ -66,8 +66,9 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
+      // Increased timeout to 30 seconds
       const timeoutPromise = new Promise<any>((_, reject) =>
-        setTimeout(() => reject(new Error("Supabase query timed out after 10 seconds.")), 10000) // 10 seconds timeout
+        setTimeout(() => reject(new Error("Supabase query timed out after 30 seconds.")), 30000) // 30 seconds timeout
       );
 
       const { data, error } = await Promise.race([queryPromise, timeoutPromise]);
