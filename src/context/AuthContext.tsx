@@ -52,7 +52,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         console.log("AuthContext: Auth state change event:", event, "Session:", currentSession);
         setSession(currentSession);
         setUser(currentSession?.user || null);
-        // setLoading(false); // Moved this to after profile fetch
 
         if (currentSession?.user) {
           await fetchProfile(currentSession.user.id);
@@ -72,7 +71,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       .then(async ({ data: { session: initialSession } }) => {
         setSession(initialSession);
         setUser(initialSession?.user || null);
-        // setLoading(false); // Moved this to after profile fetch
         if (initialSession?.user) {
           await fetchProfile(initialSession.user.id);
           setLoading(false); // Set loading to false AFTER profile fetch
