@@ -52,7 +52,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         console.log("AuthContext: Auth state change event:", event, "Session:", currentSession);
         setSession(currentSession);
         setUser(currentSession?.user || null);
-        setLoading(false);
+        setLoading(false); // This should eventually set loading to false
         console.log("AuthContext: setLoading(false) from onAuthStateChange. User ID:", currentSession?.user?.id);
 
         if (currentSession?.user) {
@@ -67,17 +67,24 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     );
 
     // Check initial session
-    supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
-      setSession(initialSession);
-      setUser(initialSession?.user || null);
-      setLoading(false);
-      console.log("AuthContext: setLoading(false) from initial getSession. User ID:", initialSession?.user?.id);
-      if (initialSession?.user) {
-        fetchProfile(initialSession.user.id);
-      } else {
-        navigate("/login"); // Redirect to /login if no initial session
-      }
-    });
+    supabase.auth.getSession()
+      .then(({ data: { session: initialSession } }) => {
+        setSession(initialSession);
+        setUser(initialSession?.user || null);
+        setLoading(false); // This should also set loading to false
+        console.log("AuthContext: setLoading(false) from initial getSession. User ID:", initialSession?.user?.id);
+        if (initialSession?.user) {
+          fetchProfile(initialSession.user.id);
+        } else {
+          navigate("/login"); // Redirect to /login if no initial session
+        }
+      })
+      .catch((error) => {
+        console.error("AuthContext: Error getting initial session:", error);
+        toast.error("Failed to connect to authentication service. Please check your network connection.");
+        setLoading(false); // Ensure loading state is cleared even on error
+        navigate("/login"); // Redirect to login on connection error
+      });
 
     return () => {
       authListener.subscription.unsubscribe();
