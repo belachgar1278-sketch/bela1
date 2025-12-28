@@ -22,6 +22,7 @@ serve(async (req) => {
     // ====================
 
     if (!pin_code || pin_code !== FIXED_PARENT_PIN) {
+      console.log("authenticate-fixed-parent: Invalid PIN provided.");
       return new Response(
         JSON.stringify({ error: "Invalid PIN" }),
         {
@@ -40,53 +41,76 @@ serve(async (req) => {
 
     let parentUserId: string;
 
-    // 1️⃣ هل المستخدم موجود؟
-    const { data: existingUser } =
+    // 1️⃣ Check if user exists
+    console.log("authenticate-fixed-parent: Checking for existing user:", FIXED_PARENT_EMAIL);
+    const { data: existingUser, error: getUserByEmailError } =
       await supabaseAdmin.auth.admin.getUserByEmail(
         FIXED_PARENT_EMAIL
       );
 
+    if (getUserByEmailError && getUserByEmailError.message !== 'User not found') {
+      console.error("authenticate-fixed-parent: Error getting user by email:", getUserByEmailError);
+      throw new Error(`Error getting user by email: ${getUserByEmailError.message}`);
+    }
+
     if (existingUser?.user) {
       parentUserId = existingUser.user.id;
+      console.log("authenticate-fixed-parent: Existing user found with ID:", parentUserId);
     } else {
-      // 2️⃣ إنشاء المستخدم إن لم يوجد
-      const { data: createdUser, error } =
+      // 2️⃣ Create user if not exists
+      console.log("authenticate-fixed-parent: User not found, creating new user.");
+      const { data: createdUser, error: createUserError } =
         await supabaseAdmin.auth.admin.createUser({
           email: FIXED_PARENT_EMAIL,
           password: FIXED_PARENT_PIN,
           email_confirm: true,
         });
 
-      if (error || !createdUser.user) {
-        throw error;
+      if (createUserError || !createdUser.user) {
+        console.error("authenticate-fixed-parent: Error creating user:", createUserError);
+        throw new Error(`Error creating user: ${createUserError?.message || "Unknown error"}`);
       }
 
       parentUserId = createdUser.user.id;
+      console.log("authenticate-fixed-parent: New user created with ID:", parentUserId);
     }
 
-    // 3️⃣ فرض كلمة المرور (حل invalid_credentials)
-    await supabaseAdmin.auth.admin.updateUserById(
+    // 3️⃣ Force password update (to resolve potential invalid_credentials issues)
+    console.log("authenticate-fixed-parent: Updating user password for ID:", parentUserId);
+    const { error: updatePasswordError } = await supabaseAdmin.auth.admin.updateUserById(
       parentUserId,
       { password: FIXED_PARENT_PIN }
     );
+    if (updatePasswordError) {
+      console.error("authenticate-fixed-parent: Error updating user password:", updatePasswordError);
+      throw new Error(`Error updating user password: ${updatePasswordError.message}`);
+    }
+    console.log("authenticate-fixed-parent: User password updated.");
 
-    // 4️⃣ تحديث / إنشاء profile
-    await supabaseAdmin.from("profiles").upsert({
+    // 4️⃣ Upsert profile
+    console.log("authenticate-fixed-parent: Upserting profile for user ID:", parentUserId);
+    const { error: upsertProfileError } = await supabaseAdmin.from("profiles").upsert({
       id: parentUserId,
       parent_pin: FIXED_PARENT_PIN,
-      first_name: "Parent", // Ensure first_name is set
-      last_name: "User",   // Ensure last_name is set
-      // role: "parent", // 'role' column does not exist in your schema, removed.
+      first_name: "Parent",
+      last_name: "User",
     }, { onConflict: 'id' });
 
-    // 🔐 Client auth لتسجيل الدخول
+    if (upsertProfileError) {
+      console.error("authenticate-fixed-parent: Error upserting profile:", upsertProfileError);
+      throw new Error(`Error upserting profile: ${upsertProfileError.message}`);
+    }
+    console.log("authenticate-fixed-parent: Profile upserted successfully.");
+
+    // 🔐 Client auth for actual sign-in
     const supabaseAuth = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
       { auth: { persistSession: false } }
     );
 
-    // 5️⃣ تسجيل الدخول الحقيقي
+    // 5️⃣ Actual sign-in
+    console.log("authenticate-fixed-parent: Attempting signInWithPassword for user:", FIXED_PARENT_EMAIL);
     const { data: loginData, error: loginError } =
       await supabaseAuth.auth.signInWithPassword({
         email: FIXED_PARENT_EMAIL,
@@ -94,10 +118,12 @@ serve(async (req) => {
       });
 
     if (loginError || !loginData.session) {
-      throw loginError;
+      console.error("authenticate-fixed-parent: Error during signInWithPassword:", loginError);
+      throw new Error(`Error during sign-in: ${loginError?.message || "No session returned"}`);
     }
+    console.log("authenticate-fixed-parent: signInWithPassword successful.");
 
-    // ✅ نجاح
+    // ✅ Success
     return new Response(
       JSON.stringify({
         access_token: loginData.session.access_token,
@@ -110,7 +136,7 @@ serve(async (req) => {
       }
     );
   } catch (error: any) {
-    console.error("authenticate-fixed-parent error:", error);
+    console.error("authenticate-fixed-parent: Caught error:", error.message);
     return new Response(
       JSON.stringify({
         error: error?.message || "Internal Server Error",
