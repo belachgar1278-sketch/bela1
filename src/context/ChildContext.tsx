@@ -126,16 +126,24 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
   }, [selectedChildId]);
 
   const addChild = async (name: string, age: number) => {
+    console.log("ChildProvider: addChild called with name:", name, "age:", age);
+    console.log("ChildProvider: Current user in addChild:", user);
+
     if (!user) {
       toast.error("You must be logged in to add a child.");
+      console.error("ChildProvider: addChild failed - No user found.");
       return;
     }
     const newPin = generatePin();
+    console.log("ChildProvider: Generated PIN:", newPin);
+
     const { data, error } = await supabase
       .from('children')
       .insert({ user_id: user.id, name: name.trim(), age: age, pin_code: newPin })
       .select()
       .single();
+
+    console.log("ChildProvider: Supabase insert response - Data:", data, "Error:", error);
 
     if (error) {
       console.error("ChildProvider: Error adding child:", error);

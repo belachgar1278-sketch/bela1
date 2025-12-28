@@ -22,6 +22,7 @@ const ChildManagement = () => {
   const { children, addChild, deleteChild, editChild, regenerateChildPin, loadingChildren } = useChild();
   const [newChildName, setNewChildName] = useState("");
   const [newChildAge, setNewChildAge] = useState<number | string>("");
+  const [isAddingChild, setIsAddingChild] = useState(false); // New loading state for adding child
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingChild, setEditingChild] = useState<Child | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -29,12 +30,24 @@ const ChildManagement = () => {
 
   const handleAddChild = async (e: React.FormEvent) => {
     e.preventDefault();
+    console.log("ChildManagement: handleAddChild called.");
+    console.log("ChildManagement: New Child Name:", newChildName, "New Child Age:", newChildAge);
+
     if (newChildName.trim() && newChildAge && Number(newChildAge) > 0) {
-      await addChild(newChildName.trim(), Number(newChildAge));
-      setNewChildName("");
-      setNewChildAge("");
+      setIsAddingChild(true); // Set loading state
+      try {
+        await addChild(newChildName.trim(), Number(newChildAge));
+        setNewChildName("");
+        setNewChildAge("");
+      } catch (error) {
+        console.error("ChildManagement: Error adding child:", error);
+        toast.error("Failed to add child. Please check console for details.");
+      } finally {
+        setIsAddingChild(false); // Reset loading state
+      }
     } else {
       toast.error("Please enter a valid name and age for the child.");
+      console.log("ChildManagement: Validation failed for adding child.");
     }
   };
 
@@ -112,6 +125,7 @@ const ChildManagement = () => {
                 value={newChildName}
                 onChange={(e) => setNewChildName(e.target.value)}
                 className="mt-1"
+                disabled={isAddingChild}
               />
             </div>
             <div>
@@ -123,10 +137,11 @@ const ChildManagement = () => {
                 value={newChildAge}
                 onChange={(e) => setNewChildAge(e.target.value)}
                 className="mt-1"
+                disabled={isAddingChild}
               />
             </div>
-            <Button type="submit" className="w-full">
-              <PlusCircle className="mr-2 h-4 w-4" /> Add Child
+            <Button type="submit" className="w-full" disabled={isAddingChild}>
+              {isAddingChild ? "Adding..." : <><PlusCircle className="mr-2 h-4 w-4" /> Add Child</>}
             </Button>
           </form>
         </CardContent>
