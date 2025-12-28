@@ -67,6 +67,8 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
+      console.log("ChildProvider: Supabase query result: data:", data, "error:", error); // Added log here
+
       if (error) {
         console.error("ChildProvider: Error fetching children:", error);
         toast.error("Failed to load children: " + error.message);
@@ -92,7 +94,6 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       setSelectedChildId(undefined);
     } finally {
       console.log("ChildProvider: fetchChildren - Finally block executed. Setting loadingChildren to false.");
-      setLoadingChildren(false);
     }
   }, [user]);
 
