@@ -3,7 +3,7 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } => "./AuthContext"; // Import useAuth
+import { useAuth } from "./AuthContext"; // Import useAuth
 
 interface Child {
   id: string;
