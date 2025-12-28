@@ -57,34 +57,42 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
 
     setLoadingChildren(true);
     console.log("ChildProvider: fetchChildren - Fetching children for user ID:", user.id);
-    const { data, error } = await supabase
-      .from('children')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: true });
+    try { // Add try block here
+      const { data, error } = await supabase
+        .from('children')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: true });
 
-    if (error) {
-      console.error("ChildProvider: Error fetching children:", error);
-      toast.error("Failed to load children: " + error.message); // More specific error message
-      setChildren([]);
-      setSelectedChildId(undefined); // Clear selected child if fetching fails
-    } else {
-      console.log("ChildProvider: Successfully fetched children:", data);
-      setChildren(data as Child[]);
-      if (data.length > 0) {
-        if (!selectedChildId || !data.some(child => child.id === selectedChildId)) {
-          console.log("ChildProvider: Setting selectedChildId to first child:", data[0].id);
-          setSelectedChildId(data[0].id);
-        } else {
-          console.log("ChildProvider: Retaining existing selectedChildId:", selectedChildId);
-        }
+      if (error) {
+        console.error("ChildProvider: Error fetching children:", error);
+        toast.error("Failed to load children: " + error.message); // More specific error message
+        setChildren([]);
+        setSelectedChildId(undefined); // Clear selected child if fetching fails
       } else {
-        console.log("ChildProvider: No children found, setting selectedChildId to undefined.");
-        setSelectedChildId(undefined);
+        console.log("ChildProvider: Successfully fetched children:", data);
+        setChildren(data as Child[]);
+        if (data.length > 0) {
+          if (!selectedChildId || !data.some(child => child.id === selectedChildId)) {
+            console.log("ChildProvider: Setting selectedChildId to first child:", data[0].id);
+            setSelectedChildId(data[0].id);
+          } else {
+            console.log("ChildProvider: Retaining existing selectedChildId:", selectedChildId);
+          }
+        } else {
+          console.log("ChildProvider: No children found, setting selectedChildId to undefined.");
+          setSelectedChildId(undefined);
+        }
       }
+    } catch (err: any) { // Catch any unexpected errors
+      console.error("ChildProvider: Unexpected error during fetchChildren:", err);
+      toast.error("An unexpected error occurred while loading children: " + err.message);
+      setChildren([]);
+      setSelectedChildId(undefined);
+    } finally { // Ensure loadingChildren is always set to false
+      setLoadingChildren(false);
+      console.log("ChildProvider: fetchChildren - Finished, loadingChildren set to false.");
     }
-    setLoadingChildren(false);
-    console.log("ChildProvider: fetchChildren - Finished, loadingChildren set to false.");
   }, [user, selectedChildId]);
 
   useEffect(() => {
