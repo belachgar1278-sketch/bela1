@@ -73,8 +73,10 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
         setChildren([]);
         setSelectedChildId(undefined);
       } else {
-        console.log("ChildProvider: Successfully fetched children. Number of children:", data.length);
-        setChildren(data as Child[]);
+        console.log("ChildProvider: Successfully fetched children. Data:", data); // Display the fetched data here
+        setChildren(data as Child[]); // Set the data to the state
+        console.log("ChildProvider: Updated children state:", data); // This line ensures the data was updated
+
         if (data.length > 0) {
           // Ensure selectedChildId is valid or set to the first child
           setSelectedChildId(prev => prev && data.some(c => c.id === prev) ? prev : data[0].id);
