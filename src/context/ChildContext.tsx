@@ -3,7 +3,7 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "./AuthContext"; // Import useAuth
+import { useAuth } => "./AuthContext"; // Import useAuth
 
 interface Child {
   id: string;
@@ -137,23 +137,36 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
     const newPin = generatePin();
     console.log("ChildProvider: Generated PIN:", newPin);
 
-    const { data, error } = await supabase
-      .from('children')
-      .insert({ user_id: user.id, name: name.trim(), age: age, pin_code: newPin })
-      .select()
-      .single();
+    // Add a timeout for the Supabase insert operation
+    const timeoutPromise = new Promise<any>((_, reject) =>
+      setTimeout(() => reject(new Error("Supabase insert timed out after 5 seconds.")), 5000)
+    );
 
-    console.log("ChildProvider: Supabase insert response - Data:", data, "Error:", error);
+    try {
+      const { data, error } = await Promise.race([
+        supabase
+          .from('children')
+          .insert({ user_id: user.id, name: name.trim(), age: age, pin_code: newPin })
+          .select()
+          .single(),
+        timeoutPromise
+      ]);
 
-    if (error) {
-      console.error("ChildProvider: Error adding child:", error);
-      toast.error("Failed to add child: " + error.message);
-    } else {
-      setChildren((prevChildren) => [...prevChildren, data as Child]);
-      toast.success(`Child ${name} added successfully! PIN: ${newPin}`);
-      if (!selectedChildId) {
-        setSelectedChildId(data.id);
+      console.log("ChildProvider: Supabase insert response - Data:", data, "Error:", error);
+
+      if (error) {
+        console.error("ChildProvider: Error adding child:", error);
+        toast.error("Failed to add child: " + error.message);
+      } else {
+        setChildren((prevChildren) => [...prevChildren, data as Child]);
+        toast.success(`Child ${name} added successfully! PIN: ${newPin}`);
+        if (!selectedChildId) {
+          setSelectedChildId(data.id);
+        }
       }
+    } catch (err: any) {
+      console.error("ChildProvider: Unexpected error during addChild:", err);
+      toast.error("An unexpected error occurred while adding child: " + err.message);
     }
   };
 
