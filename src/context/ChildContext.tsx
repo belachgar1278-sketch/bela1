@@ -42,7 +42,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
   });
   const [loadingChildren, setLoadingChildren] = useState(true);
 
-  console.log("ChildProvider: Render - loadingUser =", loadingUser, "user ID =", user?.id);
+  console.log("ChildProvider: Component Render. loadingUser:", loadingUser, "user ID:", user?.id);
 
   const fetchChildren = useCallback(async () => {
     console.log("ChildProvider: fetchChildren START. Current user ID:", user?.id);
@@ -55,16 +55,24 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
     }
 
     setLoadingChildren(true);
-    console.log("ChildProvider: fetchChildren - Starting Supabase query for user ID:", user.id);
+    console.log("ChildProvider: fetchChildren - Setting loadingChildren to true.");
 
     try {
-      const { data, error } = await supabase
-          .from('children')
-          .select('*')
-          .eq('user_id', user.id) // Re-adding this for clarity, though RLS handles it
-          .order('created_at', { ascending: false }); // Add ordering for consistent display
+      console.log("ChildProvider: fetchChildren - Attempting Supabase query for user ID:", user.id);
+
+      const queryPromise = supabase
+        .from('children')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+
+      const timeoutPromise = new Promise<any>((_, reject) =>
+        setTimeout(() => reject(new Error("Supabase query timed out after 10 seconds.")), 10000) // 10 seconds timeout
+      );
+
+      const { data, error } = await Promise.race([queryPromise, timeoutPromise]);
       
-      console.log("ChildProvider: Supabase query result - Data:", data, "Error:", error);
+      console.log("ChildProvider: Supabase query completed (or timed out). Data:", data, "Error:", error);
 
       if (error) {
         console.error("ChildProvider: Error fetching children:", error);
@@ -72,7 +80,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
         setChildren([]);
         setSelectedChildId(undefined);
       } else {
-        console.log("ChildProvider: Successfully fetched children:", data);
+        console.log("ChildProvider: Successfully fetched children. Number of children:", data.length);
         setChildren(data as Child[]);
         if (data.length > 0) {
           if (!selectedChildId || !data.some(child => child.id === selectedChildId)) {
@@ -92,18 +100,18 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       setChildren([]);
       setSelectedChildId(undefined);
     } finally {
+      console.log("ChildProvider: fetchChildren - Finally block executed. Setting loadingChildren to false.");
       setLoadingChildren(false);
-      console.log("ChildProvider: fetchChildren - Finished, loadingChildren set to false.");
     }
   }, [user, selectedChildId]);
 
   useEffect(() => {
-    console.log("ChildProvider: useEffect triggered for fetching children. loadingUser:", loadingUser);
+    console.log("ChildProvider: useEffect for fetching children triggered. loadingUser:", loadingUser, "user ID:", user?.id);
     if (!loadingUser) {
       console.log("ChildProvider: loadingUser is false, calling fetchChildren.");
       fetchChildren();
     }
-  }, [loadingUser, fetchChildren]);
+  }, [loadingUser, fetchChildren, user?.id]);
 
   useEffect(() => {
     if (selectedChildId) {
