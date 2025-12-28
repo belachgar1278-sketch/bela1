@@ -84,8 +84,10 @@ serve(async (req) => {
     await supabaseAdmin.from("profiles").upsert({
       id: parentUserId,
       parent_pin: FIXED_PARENT_PIN,
-      role: "parent",
-    });
+      first_name: "Parent",
+      last_name: "User",
+      // تم إزالة 'role: "parent"' لأنه غير موجود في مخطط جدول 'profiles'
+    }, { onConflict: 'id' });
 
     // 🔐 Client auth
     const supabaseAuth = createClient(
