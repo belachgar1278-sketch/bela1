@@ -46,6 +46,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
 
   const fetchChildren = useCallback(async () => {
     console.log("ChildProvider: fetchChildren START. Current user ID:", user?.id);
+
     if (!user) {
       console.log("ChildProvider: fetchChildren - No user, setting children to empty and loadingChildren to false.");
       setChildren([]);
@@ -65,8 +66,6 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
         .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
-      
-      console.log("ChildProvider: Supabase query completed. Data:", data, "Error:", error);
 
       if (error) {
         console.error("ChildProvider: Error fetching children:", error);
@@ -93,7 +92,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
       console.log("ChildProvider: fetchChildren - Finally block executed. Setting loadingChildren to false.");
       setLoadingChildren(false);
     }
-  }, [user]); // Removed selectedChildId from dependencies as it's handled internally
+  }, [user]);
 
   useEffect(() => {
     console.log("ChildProvider: useEffect for fetching children triggered. loadingUser:", loadingUser, "user ID:", user?.id);
@@ -127,10 +126,10 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
 
     try {
       const { data, error } = await supabase
-          .from('children')
-          .insert({ user_id: user.id, name: name.trim(), age: age, pin_code: newPin })
-          .select()
-          .single();
+        .from('children')
+        .insert({ user_id: user.id, name: name.trim(), age: age, pin_code: newPin })
+        .select()
+        .single();
 
       console.log("ChildProvider: Supabase insert response - Data:", data, "Error:", error);
 
