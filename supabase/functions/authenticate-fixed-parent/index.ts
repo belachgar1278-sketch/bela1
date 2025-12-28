@@ -61,9 +61,10 @@ serve(async (req) => {
     } else {
       // 2. If no profile found, create a new user
       console.log("authenticate-fixed-parent: No existing fixed parent profile found. Creating a new one...");
+      // Use the fixed PIN as password for the admin-created user
       const { data: userCreationData, error: userCreationError } = await supabaseAdmin.auth.admin.createUser({
         email: FIXED_PARENT_EMAIL,
-        password: FIXED_PARENT_PIN, // Set the fixed PIN as password
+        password: FIXED_PARENT_PIN, 
         email_confirm: true,
         user_metadata: {
           first_name: "Parent",
@@ -107,45 +108,41 @@ serve(async (req) => {
       console.log("authenticate-fixed-parent: New fixed parent user created and PIN set with ID:", parentUserId);
     }
 
-    // 3. Create a new, non-admin Supabase client to perform the login
-    const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? '', // Use anon key for regular client
-      {
-        auth: {
-          persistSession: false,
-        },
-      }
-    );
+    // 3. Create a session for the identified/created parent user
+    if (!parentUserId) {
+      console.error("authenticate-fixed-parent: Parent user ID is null before session creation.");
+      return new Response(JSON.stringify({ error: 'Could not determine parent user ID for session creation.' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500,
+      });
+    }
 
-    // 4. Use this new client to sign in with password
-    console.log("authenticate-fixed-parent: Attempting to sign in with password for email:", FIXED_PARENT_EMAIL);
-    const { data: sessionData, error: signInError } = await supabaseClient.auth.signInWithPassword({
-      email: FIXED_PARENT_EMAIL,
-      password: FIXED_PARENT_PIN,
+    console.log("authenticate-fixed-parent: Attempting to create session for user ID:", parentUserId);
+    const { data: sessionCreationData, error: sessionCreationError } = await supabaseAdmin.auth.admin.createSession({
+      user_id: parentUserId,
     });
 
-    if (signInError) {
-      console.error("authenticate-fixed-parent: Error signing in with password:", signInError);
-      return new Response(JSON.stringify({ error: 'Failed to sign in with password: ' + signInError.message }), {
+    if (sessionCreationError) {
+      console.error("authenticate-fixed-parent: Error creating session:", sessionCreationError);
+      return new Response(JSON.stringify({ error: 'Failed to create session: ' + sessionCreationError.message }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500,
       });
     }
 
-    if (!sessionData.session) {
-      console.error("authenticate-fixed-parent: Failed to get session after password sign-in.");
-      return new Response(JSON.stringify({ error: 'Failed to get session after password sign-in.' }), {
+    if (!sessionCreationData?.session) {
+      console.error("authenticate-fixed-parent: Session data is missing after creation.");
+      return new Response(JSON.stringify({ error: 'Session data is missing after creation.' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500,
       });
     }
 
-    console.log("authenticate-fixed-parent: Successfully generated session for user ID:", sessionData.user?.id);
+    console.log("authenticate-fixed-parent: Successfully created session for user ID:", sessionCreationData.user?.id);
     return new Response(JSON.stringify({
-      access_token: sessionData.session.access_token,
-      refresh_token: sessionData.session.refresh_token,
-      user_id: sessionData.user?.id,
+      access_token: sessionCreationData.session.access_token,
+      refresh_token: sessionCreationData.session.refresh_token,
+      user_id: sessionCreationData.user?.id,
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
