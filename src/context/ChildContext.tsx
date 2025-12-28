@@ -43,7 +43,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
   const [loadingChildren, setLoadingChildren] = useState(true);
 
   console.log("ChildProvider: Render - loadingUser =", loadingUser, "user ID =", user?.id);
-  console.log("ChildProvider: Render - loadingChildren =", loadingChildren);
+  console.log("ChildProvider: Render - loadingChildren = ", loadingChildren);
 
   const fetchChildren = useCallback(async () => {
     console.log("ChildProvider: fetchChildren called. Current user ID:", user?.id);
@@ -56,19 +56,21 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
     }
 
     setLoadingChildren(true);
-    console.log("ChildProvider: fetchChildren - Fetching children for user ID:", user.id);
-    try { // Add try block here
+    console.log("ChildProvider: fetchChildren - Starting Supabase query for user ID:", user.id);
+    try {
       const { data, error } = await supabase
         .from('children')
         .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: true });
+      
+      console.log("ChildProvider: Supabase query resolved. Data:", data, "Error:", error); // NEW LOG
 
       if (error) {
         console.error("ChildProvider: Error fetching children:", error);
-        toast.error("Failed to load children: " + error.message); // More specific error message
+        toast.error("Failed to load children: " + error.message);
         setChildren([]);
-        setSelectedChildId(undefined); // Clear selected child if fetching fails
+        setSelectedChildId(undefined);
       } else {
         console.log("ChildProvider: Successfully fetched children:", data);
         setChildren(data as Child[]);
@@ -84,12 +86,13 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
           setSelectedChildId(undefined);
         }
       }
-    } catch (err: any) { // Catch any unexpected errors
+    } catch (err: any) {
       console.error("ChildProvider: Unexpected error during fetchChildren:", err);
       toast.error("An unexpected error occurred while loading children: " + err.message);
       setChildren([]);
       setSelectedChildId(undefined);
-    } finally { // Ensure loadingChildren is always set to false
+    } finally {
+      console.log("ChildProvider: fetchChildren - Entering finally block."); // NEW LOG
       setLoadingChildren(false);
       console.log("ChildProvider: fetchChildren - Finished, loadingChildren set to false.");
     }
@@ -97,7 +100,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
 
   useEffect(() => {
     console.log("ChildProvider: useEffect triggered. loadingUser:", loadingUser);
-    if (!loadingUser) { // Only fetch children once user loading is complete
+    if (!loadingUser) {
       console.log("ChildProvider: loadingUser is false, calling fetchChildren.");
       fetchChildren();
     }
