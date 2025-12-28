@@ -60,7 +60,8 @@ public class PinAuthActivity extends AppCompatActivity {
                 JsonObject jsonBody = new JsonObject();
                 jsonBody.addProperty("pin_code", pin);
 
-                RequestBody body = RequestBody.create(jsonBody.toString(), JSON);
+                // Corrected parameter order for RequestBody.create
+                RequestBody body = RequestBody.create(JSON, jsonBody.toString());
 
                 Request request = new Request.Builder()
                         .url(edgeFunctionUrl)
@@ -70,33 +71,39 @@ public class PinAuthActivity extends AppCompatActivity {
                         .build();
 
                 Response response = httpClient.newCall(request).execute();
-                String responseBody = response.body().string();
+                
+                if (response.body() != null) {
+                    String responseBody = response.body().string();
 
-                if (response.isSuccessful()) {
-                    JsonObject responseJson = gson.fromJson(responseBody, JsonObject.class);
-                    String childId = responseJson.get("child_id").getAsString();
-                    String parentUserId = responseJson.get("parent_user_id").getAsString();
-                    String childName = responseJson.get("child_name").getAsString();
+                    if (response.isSuccessful()) {
+                        JsonObject responseJson = gson.fromJson(responseBody, JsonObject.class);
+                        String childId = responseJson.get("child_id").getAsString();
+                        String parentUserId = responseJson.get("parent_user_id").getAsString();
+                        String childName = responseJson.get("child_name").getAsString();
 
-                    // Save child_id, parent_user_id, and child_name to SharedPreferences
-                    SharedPreferences prefs = getSharedPreferences("ChildAppPrefs", MODE_PRIVATE);
-                    SharedPreferences.Editor editor = prefs.edit();
-                    editor.putString("child_id", childId);
-                    editor.putString("parent_user_id", parentUserId);
-                    editor.putString("child_name", childName);
-                    editor.apply();
+                        // Save child_id, parent_user_id, and child_name to SharedPreferences
+                        SharedPreferences prefs = getSharedPreferences("ChildAppPrefs", MODE_PRIVATE);
+                        SharedPreferences.Editor editor = prefs.edit();
+                        editor.putString("child_id", childId);
+                        editor.putString("parent_user_id", parentUserId);
+                        editor.putString("child_name", childName);
+                        editor.apply();
 
-                    runOnUiThread(() -> {
-                        Toast.makeText(PinAuthActivity.this, "Authentication successful!", Toast.LENGTH_SHORT).show();
-                        Intent intent = new Intent(PinAuthActivity.this, DashboardActivity.class);
-                        startActivity(intent);
-                        finish();
-                    });
+                        runOnUiThread(() -> {
+                            Toast.makeText(PinAuthActivity.this, "Authentication successful!", Toast.LENGTH_SHORT).show();
+                            Intent intent = new Intent(PinAuthActivity.this, DashboardActivity.class);
+                            startActivity(intent);
+                            finish();
+                        });
+                    } else {
+                        JsonObject errorJson = gson.fromJson(responseBody, JsonObject.class);
+                        String errorMessage = errorJson.has("error") ? errorJson.get("error").getAsString() : "Authentication failed.";
+                        Log.e(TAG, "Authentication failed: " + response.code() + " - " + errorMessage);
+                        runOnUiThread(() -> Toast.makeText(PinAuthActivity.this, errorMessage, Toast.LENGTH_SHORT).show());
+                    }
                 } else {
-                    JsonObject errorJson = gson.fromJson(responseBody, JsonObject.class);
-                    String errorMessage = errorJson.has("error") ? errorJson.get("error").getAsString() : "Authentication failed.";
-                    Log.e(TAG, "Authentication failed: " + response.code() + " - " + errorMessage);
-                    runOnUiThread(() -> Toast.makeText(PinAuthActivity.this, errorMessage, Toast.LENGTH_SHORT).show());
+                    Log.e(TAG, "Response body is null");
+                    runOnUiThread(() -> Toast.makeText(PinAuthActivity.this, "Server error: No response.", Toast.LENGTH_SHORT).show());
                 }
             } catch (IOException e) {
                 Log.e(TAG, "Network error during authentication", e);

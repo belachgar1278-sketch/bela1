@@ -19,6 +19,7 @@ id btn_view_history
 id et_pin
 id recycler_view
 id tab_layout
+id tv_child_name
 id tv_status
 id tv_subtitle
 id tv_title
