@@ -123,6 +123,7 @@ serve(async (req) => {
     const { data: tokenData, error: tokenError } = await supabaseAdmin.auth.admin.generateLink({
       type: 'token',
       uid: parentUserId,
+      email: FIXED_PARENT_EMAIL, // ADDED: The missing email parameter
     });
 
     if (tokenError) {
