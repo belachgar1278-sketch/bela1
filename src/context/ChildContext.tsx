@@ -66,8 +66,10 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
         return;
       }
       console.log("ChildProvider: Supabase client is defined. User ID for query:", user.id);
+      
+      // ADDED LOG: Confirming attempt to fetch from 'children' table
+      console.log("ChildProvider: Attempting to fetch from 'children' table...");
 
-      // Temporarily simplify the query to isolate the issue
       const { data, error } = await supabase
           .from('children')
           .select('*'); // Removed .eq and .order for testing
