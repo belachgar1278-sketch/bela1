@@ -10,6 +10,7 @@ import { useAuth } from "@/context/AuthContext";
 import NoChildSelected from "@/components/NoChildSelected";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { formatDistanceToNow } from "date-fns"; // استيراد مكتبة لتنسيق الوقت
 
 interface Alert {
   id: string;
@@ -67,6 +68,7 @@ const Index = () => {
       .limit(3);
     if (alertsError) {
       console.error("Error fetching recent alerts:", alertsError);
+      toast.error("Failed to fetch recent alerts.");
     } else {
       setRecentAlerts(alertsData || []);
     }
@@ -80,6 +82,7 @@ const Index = () => {
       .lt('created_at', tomorrow.toISOString());
     if (screenTimeError) {
       console.error("Error fetching screen time:", screenTimeError);
+      toast.error("Failed to fetch screen time.");
     } else {
       const totalDuration = screenTimeData?.reduce((sum, log) => sum + log.usage_duration_seconds, 0) || 0;
       setTotalScreenTimeToday(totalDuration);
@@ -107,6 +110,7 @@ const Index = () => {
       .limit(1);
     if (locationError) {
       console.error("Error fetching latest location:", locationError);
+      toast.error("Failed to fetch latest location.");
     } else {
       setLatestLocation(locationData?.[0] || null);
     }
@@ -174,7 +178,7 @@ const Index = () => {
               {latestLocation?.location_name || "Unknown Location"}
             </div>
             <p className="text-xs text-muted-foreground">
-              Last updated: {latestLocation ? new Date(latestLocation.timestamp).toLocaleTimeString() : 'N/A'}
+              Last updated: {latestLocation ? formatDistanceToNow(new Date(latestLocation.timestamp), { addSuffix: true }) : 'N/A'}
             </p>
             <Link to="/location">
               <Button variant="link" className="p-0 h-auto mt-2">View Details</Button>
