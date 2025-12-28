@@ -12,6 +12,8 @@ import ChildSelector from "@/components/ChildSelector";
 import { useChild } from "@/context/ChildContext";
 import { useAuth } from "@/context/AuthContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { toast } from "sonner"; // Import toast
+import { supabase } from "@/integrations/supabase/client"; // Import supabase
 
 const navItems = [
   { name: "Dashboard", icon: Home, path: "/" },
@@ -30,7 +32,26 @@ const Sidebar = () => {
   const { signOut, user, profile } = useAuth();
 
   const handleLogout = async () => {
-    await signOut();
+    if (user?.id) {
+      const toastId = toast.loading("Resetting parent account...", { id: "reset-account" });
+      try {
+        const { error } = await supabase.functions.invoke('reset-parent-account', {
+          body: { user_id: user.id },
+        });
+
+        if (error) {
+          throw new Error(error.message);
+        }
+
+        await signOut(); // This will navigate to /setup
+        toast.success("Parent account reset successfully!", { id: toastId });
+      } catch (error: any) {
+        console.error("Error resetting account:", error);
+        toast.error(`Failed to reset account: ${error.message || "An unexpected error occurred."}`, { id: toastId });
+      }
+    } else {
+      await signOut(); // Fallback if user.id is not available (shouldn't happen if authenticated)
+    }
   };
 
   const renderNavLinks = () => (

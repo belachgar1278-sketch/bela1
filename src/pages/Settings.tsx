@@ -12,19 +12,30 @@ import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client"; // Import supabase
 
 const Settings = () => {
   const { children } = useChild();
-  const { profile, updateProfile, updateAvatar, signOut } = useAuth();
-  const [firstName, setFirstName] = useState(profile?.first_name || "Demo");
-  const [lastName, setLastName] = useState(profile?.last_name || "Parent");
+  const { user, profile, updateProfile, updateAvatar, signOut } = useAuth(); // Destructure user
+  const [firstName, setFirstName] = useState(profile?.first_name || "");
+  const [lastName, setLastName] = useState(profile?.last_name || "");
   const [isEditingName, setIsEditingName] = useState(false);
   const [selectedAvatarFile, setSelectedAvatarFile] = useState<File | null>(null);
+
+  // Update local state when profile changes
+  React.useEffect(() => {
+    if (profile) {
+      setFirstName(profile.first_name || "");
+      setLastName(profile.last_name || "");
+    }
+  }, [profile]);
 
   const handleSaveName = async () => {
     if (firstName.trim() && lastName.trim()) {
       await updateProfile(firstName.trim(), lastName.trim());
       setIsEditingName(false);
+    } else {
+      toast.error("First name and last name cannot be empty.");
     }
   };
 
@@ -40,11 +51,32 @@ const Settings = () => {
     if (selectedAvatarFile) {
       await updateAvatar(selectedAvatarFile);
       setSelectedAvatarFile(null);
+    } else {
+      toast.error("Please select an image to upload.");
     }
   };
 
   const handleResetAccount = async () => {
-    await signOut();
+    if (user?.id) {
+      const toastId = toast.loading("Resetting parent account...", { id: "reset-account" });
+      try {
+        const { error } = await supabase.functions.invoke('reset-parent-account', {
+          body: { user_id: user.id },
+        });
+
+        if (error) {
+          throw new Error(error.message);
+        }
+
+        await signOut(); // This will navigate to /setup
+        toast.success("Parent account reset successfully!", { id: toastId });
+      } catch (error: any) {
+        console.error("Error resetting account:", error);
+        toast.error(`Failed to reset account: ${error.message || "An unexpected error occurred."}`, { id: toastId });
+      }
+    } else {
+      await signOut(); // Fallback if user.id is not available
+    }
   };
 
   return (

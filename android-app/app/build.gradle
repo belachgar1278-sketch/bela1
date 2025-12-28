@@ -17,6 +17,8 @@ android {
 
     buildTypes {
         release {
+            // Sign the release build with the debug key for now to allow installation
+            signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -26,7 +28,7 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
     
-    // Disable strict lint checks to avoid network errors during build
+    // Disable strict lint checks
     lintOptions {
         checkReleaseBuilds false
         abortOnError false
