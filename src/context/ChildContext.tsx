@@ -46,7 +46,7 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
   console.log("ChildProvider: Render - loadingChildren = ", loadingChildren);
 
   const fetchChildren = useCallback(async () => {
-    console.log("ChildProvider: fetchChildren called. Current user ID:", user?.id);
+    console.log("ChildProvider: fetchChildren START. Current user ID:", user?.id); // Added START log
     if (!user) {
       console.log("ChildProvider: fetchChildren - No user, setting children to empty and loadingChildren to false.");
       setChildren([]);
@@ -100,10 +100,11 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
     }
   }, [user, selectedChildId]);
 
+  console.log("ChildProvider: Before useEffect for fetching children."); // Added log before useEffect
   useEffect(() => {
-    console.log("ChildProvider: useEffect triggered. loadingUser:", loadingUser);
+    console.log("ChildProvider: useEffect triggered for fetching children. loadingUser:", loadingUser); // Added log
     if (!loadingUser) {
-      console.log("ChildProvider: loadingUser is false, calling fetchChildren.");
+      console.log("ChildProvider: loadingUser is false, calling fetchChildren."); // Added log
       fetchChildren();
     }
   }, [loadingUser, fetchChildren]);
