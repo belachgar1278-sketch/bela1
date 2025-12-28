@@ -56,28 +56,7 @@ const Settings = () => {
     }
   };
 
-  const handleResetAccount = async () => {
-    if (user?.id) {
-      const toastId = toast.loading("Resetting parent account...", { id: "reset-account" });
-      try {
-        const { error } = await supabase.functions.invoke('reset-parent-account', {
-          body: { user_id: user.id },
-        });
-
-        if (error) {
-          throw new Error(error.message);
-        }
-
-        await signOut(); // This will navigate to /setup
-        toast.success("Parent account reset successfully!", { id: toastId });
-      } catch (error: any) {
-        console.error("Error resetting account:", error);
-        toast.error(`Failed to reset account: ${error.message || "An unexpected error occurred."}`, { id: toastId });
-      }
-    } else {
-      await signOut(); // Fallback if user.id is not available
-    }
-  };
+  // Removed handleResetAccount as it's no longer needed for fixed parent account
 
   return (
     <div className="container mx-auto p-4">
@@ -125,9 +104,7 @@ const Settings = () => {
               </div>
             )}
           </div>
-          <Button variant="destructive" className="w-full" onClick={handleResetAccount}>
-            Reset Parent Account
-          </Button>
+          {/* Removed Reset Parent Account Button */}
         </CardContent>
       </Card>
 

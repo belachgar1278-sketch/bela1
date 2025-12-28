@@ -13,7 +13,7 @@ import SafetyAndAlerts from "./pages/SafetyAndAlerts";
 import Settings from "./pages/Settings";
 import ChildManagement from "./pages/ChildManagement";
 import NotFound from "./pages/NotFound";
-import Setup from "./pages/Setup"; // Import Setup page
+import Login from "./pages/Login"; // Import Login page
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { ChildProvider } from "./context/ChildContext";
@@ -28,7 +28,7 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <Routes>
-            <Route path="/setup" element={<Setup />} /> {/* New route for setup */}
+            <Route path="/login" element={<Login />} /> {/* New route for login */}
             
             <Route element={<ProtectedRoute />}>
               <Route path="/" element={

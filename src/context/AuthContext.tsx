@@ -10,6 +10,7 @@ interface Profile {
   first_name: string | null;
   last_name: string | null;
   avatar_url: string | null;
+  parent_pin?: string | null; // Add parent_pin to profile interface
 }
 
 interface AuthContextType {
@@ -33,7 +34,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const fetchProfile = useCallback(async (userId: string) => {
     const { data, error } = await supabase
       .from('profiles')
-      .select('first_name, last_name, avatar_url')
+      .select('first_name, last_name, avatar_url, parent_pin') // Select parent_pin
       .eq('id', userId)
       .single();
 
@@ -59,7 +60,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         } else {
           setProfile(null);
           if (event === 'SIGNED_OUT') {
-            navigate("/setup");
+            navigate("/login"); // Redirect to /login on sign out
           }
         }
       }
@@ -74,7 +75,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (initialSession?.user) {
         fetchProfile(initialSession.user.id);
       } else {
-        navigate("/setup");
+        navigate("/login"); // Redirect to /login if no initial session
       }
     });
 
@@ -91,7 +92,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       toast.error("Failed to sign out: " + error.message);
     } else {
       toast.info("Signed out successfully.");
-      navigate("/setup");
+      navigate("/login"); // Redirect to /login on sign out
     }
   };
 

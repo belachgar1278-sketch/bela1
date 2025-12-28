@@ -32,26 +32,7 @@ const Sidebar = () => {
   const { signOut, user, profile } = useAuth();
 
   const handleLogout = async () => {
-    if (user?.id) {
-      const toastId = toast.loading("Resetting parent account...", { id: "reset-account" });
-      try {
-        const { error } = await supabase.functions.invoke('reset-parent-account', {
-          body: { user_id: user.id },
-        });
-
-        if (error) {
-          throw new Error(error.message);
-        }
-
-        await signOut(); // This will navigate to /setup
-        toast.success("Parent account reset successfully!", { id: toastId });
-      } catch (error: any) {
-        console.error("Error resetting account:", error);
-        toast.error(`Failed to reset account: ${error.message || "An unexpected error occurred."}`, { id: toastId });
-      }
-    } else {
-      await signOut(); // Fallback if user.id is not available (shouldn't happen if authenticated)
-    }
+    await signOut(); // This will navigate to /login
   };
 
   const renderNavLinks = () => (
@@ -77,7 +58,7 @@ const Sidebar = () => {
         onClick={handleLogout}
       >
         <LogOut className="h-5 w-5" />
-        Reset Parent Account
+        Logout
       </Button>
     </nav>
   );

@@ -3,25 +3,35 @@
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client"; // Import supabase client
-import { useAuth } from "@/context/AuthContext"; // Import useAuth to check user state
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/context/AuthContext";
 
-const Setup = () => {
+const Login = () => {
+  const [pin, setPin] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth(); // Get user and authLoading from AuthContext
+  const { user, loading: authLoading } = useAuth();
 
-  const handleSetup = async () => {
+  const handleLogin = async () => {
+    if (pin !== "123456") { // Fixed PIN for parent login
+      toast.error("Invalid PIN. Please try again.");
+      return;
+    }
+
     setLoading(true);
-    const toastId = toast.loading("Initializing your dashboard...", {
-      id: "setup-toast"
+    const toastId = toast.loading("Logging in...", {
+      id: "login-toast"
     });
     
     try {
-      console.log("Attempting to invoke create-parent-account edge function...");
-      const { data, error } = await supabase.functions.invoke('create-parent-account');
+      console.log("Attempting to invoke authenticate-fixed-parent edge function...");
+      const { data, error } = await supabase.functions.invoke('authenticate-fixed-parent', {
+        body: { pin_code: pin }, // Pass the PIN to the edge function
+      });
 
       if (error) {
         console.error("Error invoking edge function:", error);
@@ -53,7 +63,7 @@ const Setup = () => {
       const { data: { user: currentUser } } = await supabase.auth.getUser();
       if (currentUser) {
         console.log("User successfully authenticated and session set.");
-        toast.success("Dashboard setup complete! Welcome.", {
+        toast.success("Login successful! Welcome.", {
           id: toastId
         });
         navigate("/");
@@ -63,8 +73,8 @@ const Setup = () => {
       }
 
     } catch (error: any) {
-      console.error("Setup process failed:", error);
-      toast.error(`Setup failed: ${error.message || "An unexpected error occurred."}`, {
+      console.error("Login process failed:", error);
+      toast.error(`Login failed: ${error.message || "An unexpected error occurred."}`, {
         id: toastId
       });
     } finally {
@@ -74,7 +84,7 @@ const Setup = () => {
 
   // If user is already logged in, redirect to dashboard
   useEffect(() => {
-    if (user && !authLoading) { // Ensure authLoading is false to avoid premature redirect
+    if (user && !authLoading) {
       console.log("User already authenticated, redirecting to dashboard.");
       navigate("/");
     }
@@ -86,17 +96,31 @@ const Setup = () => {
         <CardHeader>
           <CardTitle className="text-2xl">Welcome to Your Dashboard</CardTitle>
           <CardDescription>
-            Get started by setting up your personal parent dashboard. No email or password needed for your access.
+            Please enter the parent PIN to access your dashboard.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button onClick={handleSetup} className="w-full" disabled={loading}>
-            {loading ? "Setting up..." : "Start My Dashboard"}
-          </Button>
+          <div className="grid gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor="pin">Parent PIN</Label>
+              <Input
+                id="pin"
+                type="password"
+                placeholder="Enter 123456"
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                required
+                disabled={loading}
+              />
+            </div>
+            <Button onClick={handleLogin} className="w-full" disabled={loading}>
+              {loading ? "Logging in..." : "Login"}
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>
   );
 };
 
-export default Setup;
+export default Login;
