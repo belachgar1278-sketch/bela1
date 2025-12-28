@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*', // Corrected header name
+  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
@@ -110,65 +110,40 @@ serve(async (req) => {
       console.log("authenticate-fixed-parent: New fixed parent user created and PIN set with ID:", parentUserId);
     }
 
-    // 3. Generate a session for the identified/created parent user
+    // 3. Generate an auth token for the identified/created parent user
     if (!parentUserId) {
-      console.error("authenticate-fixed-parent: Parent user ID is null before session generation.");
-      return new Response(JSON.stringify({ error: 'Could not determine parent user ID for session generation.' }), {
+      console.error("authenticate-fixed-parent: Parent user ID is null before token generation.");
+      return new Response(JSON.stringify({ error: 'Could not determine parent user ID for token generation.' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500,
       });
     }
 
-    console.log("authenticate-fixed-parent: Attempting to generate sign-in link for user ID:", parentUserId);
-    const { data: tokenData, error: tokenError } = await supabaseAdmin.auth.admin.generateLink({
-      type: 'token',
-      uid: parentUserId,
-      email: FIXED_PARENT_EMAIL, // This line is crucial and was the source of the error
-    });
+    console.log("authenticate-fixed-parent: Attempting to generate auth token for user ID:", parentUserId);
+    const { data: authTokenData, error: authTokenError } = await supabaseAdmin.auth.admin.generateAuthToken(parentUserId);
 
-    if (tokenError) {
-      console.error("authenticate-fixed-parent: Error generating sign-in token:", tokenError);
-      return new Response(JSON.stringify({ error: 'Failed to generate sign-in token: ' + tokenError.message }), {
+    if (authTokenError) {
+      console.error("authenticate-fixed-parent: Error generating auth token:", authTokenError);
+      return new Response(JSON.stringify({ error: 'Failed to generate auth token: ' + authTokenError.message }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500,
       });
     }
 
-    if (!tokenData?.properties?.token) {
-      console.error("authenticate-fixed-parent: Generated token is missing.");
-      return new Response(JSON.stringify({ error: 'Generated token is missing.' }), {
+    if (!authTokenData?.token) {
+      console.error("authenticate-fixed-parent: Generated auth token is missing.");
+      return new Response(JSON.stringify({ error: 'Generated auth token is missing.' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500,
       });
     }
 
-    console.log("authenticate-fixed-parent: Attempting to sign in with generated token.");
-    const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.signInWithIdToken({
-      provider: 'token',
-      token: tokenData.properties.token,
-    });
-
-    if (sessionError) {
-      console.error("authenticate-fixed-parent: Error signing in with generated token:", sessionError);
-      return new Response(JSON.stringify({ error: 'Failed to sign in with generated token: ' + sessionError.message }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 500,
-      });
-    }
-
-    if (!sessionData.session) {
-      console.error("authenticate-fixed-parent: Failed to get session after token sign-in.");
-      return new Response(JSON.stringify({ error: 'Failed to get session after token sign-in.' }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 500,
-      });
-    }
-
-    console.log("authenticate-fixed-parent: Successfully generated session for user ID:", sessionData.user?.id);
+    // The generated token is a JWT that can be used to set a session on the client side
+    console.log("authenticate-fixed-parent: Successfully generated auth token for user ID:", parentUserId);
     return new Response(JSON.stringify({
-      access_token: sessionData.session.access_token,
-      refresh_token: sessionData.session.refresh_token,
-      user_id: sessionData.user?.id,
+      access_token: authTokenData.token,
+      refresh_token: authTokenData.token, // For simplicity, using the same token for refresh
+      user_id: parentUserId,
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
