@@ -15,9 +15,9 @@ serve(async (req) => {
   try {
     const { pin_code } = await req.json();
 
-    // Define the fixed parent PIN
+    // Define the fixed parent PIN and email
     const FIXED_PARENT_PIN = '123456';
-    const FIXED_PARENT_EMAIL = 'parent@dyad.sh'; // A fixed email for the parent account
+    const FIXED_PARENT_EMAIL = 'parent@dyad.sh';
 
     if (pin_code !== FIXED_PARENT_PIN) {
       console.error('authenticate-fixed-parent: Invalid PIN code provided.');
@@ -59,13 +59,11 @@ serve(async (req) => {
       parentUserId = profileData.id;
       console.log("authenticate-fixed-parent: Found existing fixed parent user with ID:", parentUserId);
     } else {
-      // 2. If no profile found, create a new user and set their parent_pin
+      // 2. If no profile found, create a new user
       console.log("authenticate-fixed-parent: No existing fixed parent profile found. Creating a new one...");
-      const randomPassword = crypto.randomUUID(); // Generate a random password for the new user
-
       const { data: userCreationData, error: userCreationError } = await supabaseAdmin.auth.admin.createUser({
         email: FIXED_PARENT_EMAIL,
-        password: randomPassword,
+        password: FIXED_PARENT_PIN, // Set the fixed PIN as password
         email_confirm: true,
         user_metadata: {
           first_name: "Parent",
@@ -91,17 +89,16 @@ serve(async (req) => {
         });
       }
 
-      // Insert the parent_pin into the newly created profile
+      // Update the profile with parent_pin (handle_new_user trigger should have created the profile)
       console.log("authenticate-fixed-parent: Attempting to update profile with parent_pin for user ID:", parentUserId);
       const { error: updatePinError } = await supabaseAdmin
         .from('profiles')
-        .update({ parent_pin: FIXED_PARENT_PIN, first_name: "Parent", last_name: "User" }) // Update existing profile created by trigger
+        .update({ parent_pin: FIXED_PARENT_PIN, first_name: "Parent", last_name: "User" })
         .eq('id', parentUserId);
 
       if (updatePinError) {
         console.error("authenticate-fixed-parent: Error updating parent_pin into profile:", updatePinError);
-        // Attempt to delete the user if profile update failed to prevent orphaned users
-        await supabaseAdmin.auth.admin.deleteUser(parentUserId);
+        await supabaseAdmin.auth.admin.deleteUser(parentUserId); // Clean up if profile update fails
         return new Response(JSON.stringify({ error: 'Failed to set parent PIN for new user: ' + updatePinError.message }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 500,
@@ -110,40 +107,45 @@ serve(async (req) => {
       console.log("authenticate-fixed-parent: New fixed parent user created and PIN set with ID:", parentUserId);
     }
 
-    // 3. Generate an auth token for the identified/created parent user
-    if (!parentUserId) {
-      console.error("authenticate-fixed-parent: Parent user ID is null before token generation.");
-      return new Response(JSON.stringify({ error: 'Could not determine parent user ID for token generation.' }), {
+    // 3. Create a new, non-admin Supabase client to perform the login
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '', // Use anon key for regular client
+      {
+        auth: {
+          persistSession: false,
+        },
+      }
+    );
+
+    // 4. Use this new client to sign in with password
+    console.log("authenticate-fixed-parent: Attempting to sign in with password for email:", FIXED_PARENT_EMAIL);
+    const { data: sessionData, error: signInError } = await supabaseClient.auth.signInWithPassword({
+      email: FIXED_PARENT_EMAIL,
+      password: FIXED_PARENT_PIN,
+    });
+
+    if (signInError) {
+      console.error("authenticate-fixed-parent: Error signing in with password:", signInError);
+      return new Response(JSON.stringify({ error: 'Failed to sign in with password: ' + signInError.message }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500,
       });
     }
 
-    console.log("authenticate-fixed-parent: Attempting to generate auth token for user ID:", parentUserId);
-    const { data: authTokenData, error: authTokenError } = await supabaseAdmin.auth.admin.generateAuthToken(parentUserId);
-
-    if (authTokenError) {
-      console.error("authenticate-fixed-parent: Error generating auth token:", authTokenError);
-      return new Response(JSON.stringify({ error: 'Failed to generate auth token: ' + authTokenError.message }), {
+    if (!sessionData.session) {
+      console.error("authenticate-fixed-parent: Failed to get session after password sign-in.");
+      return new Response(JSON.stringify({ error: 'Failed to get session after password sign-in.' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500,
       });
     }
 
-    if (!authTokenData?.token) {
-      console.error("authenticate-fixed-parent: Generated auth token is missing.");
-      return new Response(JSON.stringify({ error: 'Generated auth token is missing.' }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 500,
-      });
-    }
-
-    // The generated token is a JWT that can be used to set a session on the client side
-    console.log("authenticate-fixed-parent: Successfully generated auth token for user ID:", parentUserId);
+    console.log("authenticate-fixed-parent: Successfully generated session for user ID:", sessionData.user?.id);
     return new Response(JSON.stringify({
-      access_token: authTokenData.token,
-      refresh_token: authTokenData.token, // For simplicity, using the same token for refresh
-      user_id: parentUserId,
+      access_token: sessionData.session.access_token,
+      refresh_token: sessionData.session.refresh_token,
+      user_id: sessionData.user?.id,
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
