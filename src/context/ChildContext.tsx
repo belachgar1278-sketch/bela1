@@ -59,13 +59,13 @@ export const ChildProvider: React.FC<{ children: ReactNode }> = ({ children: pro
     console.log("ChildProvider: fetchChildren - Starting Supabase query for user ID:", user.id);
 
     try {
-      console.log("ChildProvider: Before Supabase query execution."); // Added log
+      console.log("ChildProvider: Before Supabase query execution.");
       const { data, error } = await supabase
           .from('children')
           .select('*')
           .eq('user_id', user.id)
           .order('created_at', { ascending: true });
-      console.log("ChildProvider: After Supabase query execution."); // Added log
+      console.log("ChildProvider: After Supabase query execution.");
       console.log("ChildProvider: Supabase query resolved. Data:", data, "Error:", error);
 
       if (error) {
